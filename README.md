@@ -30,6 +30,7 @@ ascii-anime render moonsea -o moon.mp4 -w 160 -h 50 -d 15s -scale 2
 ascii-anime render fireflies -o fireflies.gif -w 80 -h 24 -fps 12 -d 5s
 ascii-anime convert input.mp4             # mp4 をアスキーにしてターミナルで再生
 ascii-anime convert input.mp4 -o ascii.mp4 -cols 160   # アスキー動画として書き出す（音声付き）
+ascii-anime convert input.mp4 -mode braille           # 点字でもっと細かく再生
 ascii-anime convert photo.jpg             # 画像は一度だけ表示
 ```
 
@@ -60,11 +61,23 @@ ascii-anime convert photo.jpg             # 画像は一度だけ表示
 | フラグ | 既定値 | 意味 |
 |--------|--------|------|
 | `-o` | なし（端末に表示） | 出力先 |
+| `-mode` | `shape` | 文字への変換方法（下の表） |
 | `-cols` / `-rows` | 端末サイズ / ファイル出力は幅 120 | 文字数。縦横比は元の映像に合わせる |
 | `-fps` | 元の fps（最大 30） | フレームレート |
 | `-charset` | `standard` | `standard`、`detailed`、または暗い順に並べた任意の文字列 |
 | `-mono` / `-invert` / `-bg` | | 白黒にする / 明暗を反転する / 背景にも色を塗る |
 | `-no-audio` | | 音声を引き継がない |
+
+`-mode` の違い:
+
+| モード | 1文字あたり | 向いている場面 |
+|--------|-------------|----------------|
+| `shape` | 4x8 画素 | 既定。ASCII 95 文字から形が一番近いものを選び、文字色と背景色の2色を当てる。ファイル出力で `-cols` を大きくすると字幕まで読める |
+| `braille` | 2x4 点 | 点字で一番細かい。縦長動画をターミナルで見るときなど、文字数が少ないときに強い |
+| `block` | 1x2 画素 | `▀` で色を一番忠実に出す（文字は出ない） |
+| `ascii` | 1 画素 | 明るさだけで ` .:-=+*#%@` を選ぶ古典的な表現 |
+
+ターミナルでは画面の文字数が解像度になるので、文字を小さくする（Cmd + `-`）ほど細かくなります。
 
 ## ライブラリとして使う
 

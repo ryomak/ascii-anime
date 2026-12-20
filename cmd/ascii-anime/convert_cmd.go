@@ -14,6 +14,7 @@ import (
 
 type convertFlags struct {
 	out, charset string
+	mode         string
 	cols, rows   int
 	fps          float64
 	scale        int
@@ -28,6 +29,7 @@ func (cf *convertFlags) register(fs *flag.FlagSet) {
 	fs.IntVar(&cf.rows, "rows", 0, "maximum height in characters (default: terminal height)")
 	fs.Float64Var(&cf.fps, "fps", 0, "frame rate (default: source rate, capped at 30)")
 	fs.IntVar(&cf.scale, "scale", 1, "pixel scale of each character (video output only)")
+	fs.StringVar(&cf.mode, "mode", "shape", `"shape" (best-fitting ASCII glyph, 2 colors), "ascii" (brightness only), "block" (▀, 2 pixels per cell) or "braille" (2x4 dots per cell)`)
 	fs.StringVar(&cf.charset, "charset", "standard", `"standard", "detailed", or a custom dark-to-bright string`)
 	fs.BoolVar(&cf.mono, "mono", false, "white glyphs instead of source colors")
 	fs.BoolVar(&cf.invert, "invert", false, "invert brightness (for light backgrounds)")
@@ -36,7 +38,9 @@ func (cf *convertFlags) register(fs *flag.FlagSet) {
 }
 
 func (cf *convertFlags) validate() error {
+	_, modeErr := convert.ParseMode(cf.mode)
 	return errors.Join(
+		modeErr,
 		checkRange("cols", float64(cf.cols), 0, 1000),
 		checkRange("rows", float64(cf.rows), 0, 500),
 		checkRange("fps", cf.fps, 0, 120),
@@ -46,7 +50,9 @@ func (cf *convertFlags) validate() error {
 
 func (cf *convertFlags) options() []asciianime.Option {
 	charset := map[string]string{"standard": convert.CharsetStandard, "detailed": convert.CharsetDetailed}[cf.charset]
+	mode, _ := convert.ParseMode(cf.mode)
 	opts := []asciianime.Option{
+		asciianime.WithMode(mode),
 		asciianime.WithSize(cf.cols, cf.rows),
 		asciianime.WithFPS(cf.fps),
 		asciianime.WithScale(cf.scale),

@@ -25,8 +25,8 @@ func TestImageMapsBrightnessToGlyphs(t *testing.T) {
 		opts Options
 		want rune
 	}{
-		{"white is dense", color.White, DefaultOptions(), '@'},
-		{"black is blank", color.Black, DefaultOptions(), ' '},
+		{"white is dense", color.White, Options{Charset: CharsetStandard}, '@'},
+		{"black is blank", color.Black, Options{Charset: CharsetStandard}, ' '},
 		{"invert flips", color.White, Options{Charset: CharsetStandard, Invert: true}, ' '},
 		{"custom charset", color.White, Options{Charset: ".X"}, 'X'},
 	}
@@ -42,7 +42,7 @@ func TestImageMapsBrightnessToGlyphs(t *testing.T) {
 }
 
 func TestImageKeepsHue(t *testing.T) {
-	f := Image(solid(1, 1, color.RGBA{R: 100, G: 0, B: 0, A: 255}), DefaultOptions())
+	f := Image(solid(1, 1, color.RGBA{R: 100, G: 0, B: 0, A: 255}), Options{Charset: CharsetStandard, Color: true})
 	fg := f.At(0, 0).FG
 	if fg.R <= 100 || fg.G != 0 || fg.B != 0 {
 		t.Errorf("dark red should stay red and get brighter, got %+v", fg)
@@ -76,7 +76,7 @@ func TestGridSize(t *testing.T) {
 }
 
 func TestFit(t *testing.T) {
-	f, err := Fit(solid(200, 100, color.White), 40, 0, DefaultOptions())
+	f, err := Fit(solid(200, 100, color.White), 40, 0, Options{Charset: CharsetStandard})
 	if err != nil {
 		t.Fatal(err)
 	}

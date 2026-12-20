@@ -48,6 +48,9 @@ func WithScale(n int) Option { return func(c *config) { c.scale = n } }
 // WithCharset sets the dark-to-bright glyph ramp used by Convert.
 func WithCharset(s string) Option { return func(c *config) { c.convert.Charset = s } }
 
+// WithMode sets how Convert packs pixels into characters.
+func WithMode(m convert.Mode) Option { return func(c *config) { c.convert.Mode = m } }
+
 // WithMono makes Convert draw white glyphs instead of source colors.
 func WithMono() Option { return func(c *config) { c.convert.Color = false } }
 
