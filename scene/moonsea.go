@@ -19,7 +19,6 @@ func moonsea(t float64, w, h int) *frame.Frame {
 	return f
 }
 
-// shootingStars spawns a streak every few seconds; each lives for 1.2s.
 func shootingStars(f *frame.Frame, t float64, horizon int) {
 	const period, life = 2.7, 1.2
 	for k := range 2 {
@@ -57,7 +56,6 @@ func islands(f *frame.Frame, horizon int) {
 	}
 }
 
-// sea draws waves that scroll sideways and a shimmering moonlight path.
 func sea(f *frame.Frame, t float64, horizon int, moonX float64) {
 	for y := horizon; y < f.H; y++ {
 		depth := float64(y-horizon+1) / math.Max(1, float64(f.H-horizon))

@@ -23,18 +23,31 @@ const (
 	altScreenOff = "\x1b[0m\x1b[?25h\x1b[?1049l"
 )
 
+// MaxVideoSide caps the pixel width and height of exported video frames.
+const MaxVideoSide = 8192
+
 // Play draws src to a terminal at fps, using the alternate screen and
-// redrawing only changed cells. It returns when src ends or ctx is done.
-func Play(ctx context.Context, w io.Writer, src Source, fps float64) error {
+// redrawing only changed cells. It returns nil when src ends or ctx is
+// canceled, since stopping playback is the normal way to end it.
+func Play(ctx context.Context, w io.Writer, src Source, fps float64) (err error) {
+	if err := checkFPS(fps); err != nil {
+		return err
+	}
 	if _, err := io.WriteString(w, altScreenOn); err != nil {
 		return err
 	}
-	defer io.WriteString(w, altScreenOff) //nolint:errcheck // best-effort terminal restore
+	defer func() {
+		_, restoreErr := io.WriteString(w, altScreenOff)
+		err = errors.Join(err, restoreErr)
+	}()
 
 	tick := time.NewTicker(time.Duration(float64(time.Second) / fps))
 	defer tick.Stop()
 	var prev *frame.Frame
 	for f, err := range seq.WithContext(ctx, src) {
+		if errors.Is(err, context.Canceled) {
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -64,36 +77,56 @@ type ExportOptions struct {
 
 // Export writes src to path. The format follows the extension: .mp4, .mov,
 // .webm and .gif are encoded with ffmpeg; .txt stores plain text frames and
-// .ans stores ANSI-colored frames, separated by form feeds.
+// .ans stores ANSI-colored frames, separated by form feeds. On failure or
+// cancellation the partial file is removed.
 func Export(ctx context.Context, path string, src Source, opts ExportOptions) error {
+	if err := checkFPS(opts.FPS); err != nil {
+		return err
+	}
+	var err error
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".txt", ".ans":
-		return exportText(ctx, path, src, opts)
+		err = exportText(ctx, path, src, opts)
 	default:
-		return exportVideo(ctx, path, src, opts)
+		if !ffmpeg.SupportedOutput(path) {
+			return fmt.Errorf("unsupported output %q: use .mp4, .mov, .webm, .gif, .txt or .ans", filepath.Ext(path))
+		}
+		err = exportVideo(ctx, path, src, opts)
 	}
+	if err != nil && ctx.Err() != nil {
+		err = ctx.Err()
+	}
+	if err != nil {
+		if rmErr := os.Remove(path); rmErr != nil && !errors.Is(rmErr, os.ErrNotExist) {
+			return errors.Join(err, rmErr)
+		}
+	}
+	return err
+}
+
+func checkFPS(fps float64) error {
+	if !(fps > 0) {
+		return fmt.Errorf("fps must be positive, got %g", fps)
+	}
+	return nil
 }
 
 func exportVideo(ctx context.Context, path string, src Source, opts ExportOptions) error {
-	if !ffmpeg.SupportedOutput(path) {
-		return fmt.Errorf("unsupported output %q: use .mp4, .mov, .webm, .gif, .txt or .ans", filepath.Ext(path))
-	}
 	raster := render.NewRaster(opts.Scale)
 	var enc *ffmpeg.Encoder
 	n := 0
 	for f, err := range seq.WithContext(ctx, src) {
-		if err != nil {
-			return errors.Join(err, closeEncoder(enc))
-		}
-		if enc == nil {
-			w, h := raster.Size(f.W, f.H)
-			enc, err = ffmpeg.NewEncoder(ctx, path, ffmpeg.EncodeOptions{Width: w &^ 1, Height: h &^ 1, FPS: opts.FPS, AudioFrom: opts.AudioFrom})
+		if err == nil && enc == nil {
+			enc, err = startEncoder(ctx, path, raster, f, opts)
 			if err != nil {
 				return err
 			}
 		}
-		if err := enc.Write(evenCrop(raster.Image(f))); err != nil {
-			return errors.Join(err, closeEncoder(enc))
+		if err == nil {
+			err = enc.Write(evenCrop(raster.Image(f)))
+		}
+		if err != nil {
+			return errors.Join(err, closeEncoder(ctx, enc))
 		}
 		n++
 		if opts.Progress != nil {
@@ -106,11 +139,25 @@ func exportVideo(ctx context.Context, path string, src Source, opts ExportOption
 	return enc.Close()
 }
 
-func closeEncoder(enc *ffmpeg.Encoder) error {
+func startEncoder(ctx context.Context, path string, raster *render.Raster, f *frame.Frame, opts ExportOptions) (*ffmpeg.Encoder, error) {
+	w, h := raster.Size(f.W, f.H)
+	if w > MaxVideoSide || h > MaxVideoSide {
+		return nil, fmt.Errorf("video frame %dx%d exceeds %dpx; lower the size or scale", w, h, MaxVideoSide)
+	}
+	return ffmpeg.NewEncoder(ctx, path, ffmpeg.EncodeOptions{Width: w &^ 1, Height: h &^ 1, FPS: opts.FPS, AudioFrom: opts.AudioFrom})
+}
+
+// closeEncoder reaps ffmpeg after a failed export. Its error is dropped when
+// the context was canceled, because the kill it reports is expected.
+func closeEncoder(ctx context.Context, enc *ffmpeg.Encoder) error {
 	if enc == nil {
 		return nil
 	}
-	return enc.Close()
+	err := enc.Close()
+	if ctx.Err() != nil {
+		return nil
+	}
+	return err
 }
 
 func exportText(ctx context.Context, path string, src Source, opts ExportOptions) (err error) {
@@ -127,7 +174,9 @@ func exportText(ctx context.Context, path string, src Source, opts ExportOptions
 			return ferr
 		}
 		if n > 0 {
-			bw.WriteString("\f\n") //nolint:errcheck // surfaced by Flush
+			if _, err := bw.WriteString("\f\n"); err != nil {
+				return fmt.Errorf("write %s: %w", path, err)
+			}
 		}
 		if colored {
 			err = render.ANSI(bw, f)

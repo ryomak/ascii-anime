@@ -85,18 +85,19 @@ func (e *Encoder) Write(img *image.RGBA) error {
 		return fmt.Errorf("frame size %dx%d, want %dx%d", b.Dx(), b.Dy(), e.opts.Width, e.opts.Height)
 	}
 	if _, err := e.stdin.Write(img.Pix); err != nil {
-		return fmt.Errorf("write frame to ffmpeg: %w: %s", err, e.stderr.String())
+		return fmt.Errorf("write frame to ffmpeg: %w", err)
 	}
 	return nil
 }
 
 // Close finishes the stream and waits for ffmpeg to write the file.
 func (e *Encoder) Close() error {
-	if err := e.stdin.Close(); err != nil {
-		return fmt.Errorf("close ffmpeg stdin: %w", err)
-	}
+	closeErr := e.stdin.Close()
 	if err := e.cmd.Wait(); err != nil {
 		return fmt.Errorf("ffmpeg: %w: %s", err, strings.TrimSpace(e.stderr.String()))
+	}
+	if closeErr != nil {
+		return fmt.Errorf("close ffmpeg stdin: %w", closeErr)
 	}
 	return nil
 }

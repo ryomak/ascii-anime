@@ -41,11 +41,16 @@ func Take[T any](src iter.Seq2[T, error], n int) iter.Seq2[T, error] {
 	}
 }
 
-// WithContext ends src once ctx is done.
+// WithContext ends src with ctx.Err() once ctx is done.
 func WithContext[T any](ctx context.Context, src iter.Seq2[T, error]) iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
 		for v, err := range src {
-			if ctx.Err() != nil || !yield(v, err) {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				var zero T
+				yield(zero, ctxErr)
+				return
+			}
+			if !yield(v, err) {
 				return
 			}
 		}

@@ -80,7 +80,6 @@ func terminalSize(w io.Writer) (int, int, bool) {
 	return tw, th - 1, true
 }
 
-// or returns v, or fallback when v is the zero value.
 func or[T comparable](v, fallback T) T {
 	var zero T
 	if v == zero {

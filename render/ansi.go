@@ -75,7 +75,6 @@ func Plain(f *frame.Frame) string {
 	return b.String()
 }
 
-// pen tracks the current terminal colors to avoid redundant escapes.
 type pen struct {
 	w      *bufio.Writer
 	fg, bg *frame.RGB

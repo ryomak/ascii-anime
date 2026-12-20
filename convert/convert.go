@@ -70,7 +70,6 @@ func cell(c frame.RGB, ramp []rune, opts Options) frame.Cell {
 	return frame.Cell{Ch: ch, FG: fg, BG: bg}
 }
 
-// boost lifts dark-but-colorful pixels so their hue stays visible as a glyph.
 func boost(c frame.RGB) frame.RGB {
 	peak := max(c.R, c.G, c.B)
 	if peak == 0 {

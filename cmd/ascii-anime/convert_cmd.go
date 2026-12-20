@@ -74,7 +74,7 @@ func runConvert(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	fs.SetOutput(stderr)
 	var cf convertFlags
 	cf.register(fs)
-	input, err := parseArgs(fs, args)
+	input, err := parseInterspersed(fs, args)
 	if err != nil {
 		return err
 	}
@@ -90,13 +90,13 @@ func runConvert(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	}
 	opts = append(opts, asciianime.WithProgress(progress(stderr, 0)))
 	if err := asciianime.Convert(ctx, input, cf.out, opts...); err != nil {
+		fmt.Fprintln(stderr)
 		return err
 	}
 	fmt.Fprintf(stderr, "\nwrote %s\n", cf.out)
 	return nil
 }
 
-// or returns v, or fallback when v is the zero value.
 func or[T comparable](v, fallback T) T {
 	var zero T
 	if v == zero {

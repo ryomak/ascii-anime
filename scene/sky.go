@@ -6,7 +6,6 @@ import (
 	"github.com/ryomak/ascii-anime/frame"
 )
 
-// gradient fills rows [0, h) with a vertical blend from top to bottom.
 func gradient(w, h int, top, bottom frame.RGB) *frame.Frame {
 	f := frame.New(w, h, frame.Blank(top))
 	for y := range h {
@@ -18,7 +17,6 @@ func gradient(w, h int, top, bottom frame.RGB) *frame.Frame {
 	return f
 }
 
-// stars sprinkles twinkling stars above row maxY. density is stars per cell.
 func stars(f *frame.Frame, t float64, maxY int, density float64, seed int) {
 	n := int(float64(f.W*maxY) * density)
 	for i := range n {
@@ -46,7 +44,6 @@ func glow(f *frame.Frame, cx, cy, radius float64, c frame.RGB, strength float64)
 	}
 }
 
-// disc draws a filled moon-like circle of the given radius (in columns).
 func disc(f *frame.Frame, cx, cy, r float64, c frame.RGB) {
 	for y := int(cy - r/2 - 1); y <= int(cy+r/2+1); y++ {
 		for x := int(cx - r - 1); x <= int(cx+r+1); x++ {
@@ -63,4 +60,10 @@ func disc(f *frame.Frame, cx, cy, r float64, c frame.RGB) {
 			f.Set(x, y, frame.Cell{Ch: ch, FG: c.Scale(shade), BG: c.Scale(shade * 0.85)})
 		}
 	}
+}
+
+// plot draws at continuous coordinates, flooring so that particles slightly
+// left of or above the frame stay hidden instead of piling up at 0.
+func plot(f *frame.Frame, x, y float64, ch rune, fg frame.RGB) {
+	f.Put(int(math.Floor(x)), int(math.Floor(y)), ch, fg)
 }

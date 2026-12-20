@@ -58,8 +58,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 }
 
-// parseArgs lets flags appear before or after the single positional argument.
-func parseArgs(fs *flag.FlagSet, args []string) (string, error) {
+func parseInterspersed(fs *flag.FlagSet, args []string) (string, error) {
 	var positional []string
 	for {
 		if err := fs.Parse(args); err != nil {

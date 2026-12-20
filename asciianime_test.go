@@ -64,7 +64,6 @@ func TestRenderRejectsUnknownFormat(t *testing.T) {
 	}
 }
 
-// Scene -> mp4 -> ASCII text: exercises encoder, decoder and converter together.
 func TestRenderThenConvertVideo(t *testing.T) {
 	needFFmpeg(t)
 	dir := t.TempDir()
@@ -165,5 +164,19 @@ func TestConvertImage(t *testing.T) {
 	}
 	if f.W != 20 || f.H != 5 || f.At(2, 2).Ch != '@' || f.At(18, 2).Ch != ' ' {
 		t.Fatalf("got %dx%d", f.W, f.H)
+	}
+}
+
+func TestConvertRefusesToOverwriteInput(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "same.mp4")
+	if err := os.WriteFile(path, []byte("not really a video"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := asciianime.Convert(t.Context(), path, path)
+	if err == nil || !strings.Contains(err.Error(), "same file") {
+		t.Fatalf("err = %v, want a same-file error", err)
+	}
+	if data, _ := os.ReadFile(path); string(data) != "not really a video" {
+		t.Error("input was modified")
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	asciianime "github.com/ryomak/ascii-anime"
+	"github.com/ryomak/ascii-anime/anim"
 )
 
 func runList(stdout io.Writer) error {
@@ -55,7 +56,7 @@ func runPlay(ctx context.Context, args []string, stdout, stderr io.Writer) error
 	fs.SetOutput(stderr)
 	var sf sceneFlags
 	sf.register(fs, "(default: terminal size)", 0)
-	name, err := parseArgs(fs, args)
+	name, err := parseInterspersed(fs, args)
 	if err != nil {
 		return err
 	}
@@ -72,7 +73,7 @@ func runRender(ctx context.Context, args []string, stderr io.Writer) error {
 	sf.register(fs, "(default: 120x40)", 10*time.Second)
 	out := fs.String("o", "", "output file (.mp4 .gif .webm .mov .txt .ans)")
 	scale := fs.Int("scale", 1, "pixel scale of each character (video only)")
-	name, err := parseArgs(fs, args)
+	name, err := parseInterspersed(fs, args)
 	if err != nil {
 		return err
 	}
@@ -82,9 +83,10 @@ func runRender(ctx context.Context, args []string, stderr io.Writer) error {
 	if sf.duration == 0 {
 		return errors.New("-d must be greater than 0 for render")
 	}
-	total := int(sf.duration.Seconds() * sf.fps)
+	total := anim.SceneOptions{FPS: sf.fps, Duration: sf.duration}.FrameCount()
 	opts := append(sf.options(), asciianime.WithScale(*scale), asciianime.WithProgress(progress(stderr, total)))
 	if err := withSceneHint(asciianime.Render(ctx, name, *out, opts...)); err != nil {
+		fmt.Fprintln(stderr)
 		return err
 	}
 	fmt.Fprintf(stderr, "\nwrote %s\n", *out)
@@ -105,7 +107,6 @@ func requireOutput(path string) error {
 	return nil
 }
 
-// progress prints "frames/total" on one line. total <= 0 prints only frames.
 func progress(w io.Writer, total int) func(int) {
 	return func(n int) {
 		if total > 0 {
