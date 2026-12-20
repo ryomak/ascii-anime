@@ -87,7 +87,7 @@ func Render(ctx context.Context, name, output string, opts ...Option) error {
 func RenderScene(ctx context.Context, s Scene, output string, opts ...Option) error {
 	c := newConfig(opts)
 	so := anim.SceneOptions{Width: or(c.width, 120), Height: or(c.height, 40), FPS: or(c.fps, defaultFPS), Duration: or(c.duration, defaultDuration)}
-	return anim.Export(ctx, output, anim.FromScene(s, so), anim.ExportOptions{FPS: so.FPS, Scale: c.scale, Progress: c.progress})
+	return anim.Export(ctx, output, anim.FromScene(s, so), anim.ExportOptions{FPS: so.FPS, Scale: c.scale, Progress: c.reportTo(so.FrameCount())})
 }
 
 var stillExts = []string{".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"}
@@ -117,7 +117,11 @@ func Convert(ctx context.Context, input, output string, opts ...Option) error {
 		if c.noAudio || IsStill(input) {
 			audio = ""
 		}
-		return anim.Export(ctx, output, src, anim.ExportOptions{FPS: vo.FPS, Scale: c.scale, AudioFrom: audio, Progress: c.progress})
+		total := int(math.Round(info.Duration * vo.FPS))
+		if IsStill(input) {
+			total = 1
+		}
+		return anim.Export(ctx, output, src, anim.ExportOptions{FPS: vo.FPS, Scale: c.scale, AudioFrom: audio, Progress: c.reportTo(total)})
 	case IsStill(input):
 		return printFirst(c, src)
 	default:
@@ -137,6 +141,14 @@ func checkDistinct(input, output string) error {
 		return fmt.Errorf("output %s is the same file as the input", output)
 	}
 	return nil
+}
+
+// reportTo adapts the user's ProgressFunc to anim's per-frame callback.
+func (c config) reportTo(total int) func(int) {
+	if c.progress == nil {
+		return nil
+	}
+	return func(done int) { c.progress(done, max(total, 0)) }
 }
 
 func (c config) videoOptions(info ffmpeg.Info, toTerminal bool) convert.VideoOptions {

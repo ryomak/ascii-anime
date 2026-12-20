@@ -34,6 +34,12 @@ ascii-anime convert input.mp4 -mode braille           # 点字でもっと細か
 ascii-anime convert photo.jpg             # 画像は一度だけ表示
 ```
 
+ファイルに書き出す間は、ターミナルに進捗が出ます（スピナー、進捗バー、割合、経過時間、残り時間の目安、処理速度）。
+
+```
+⠸ converting mv.mp4 █████████████████████░░░░░░░  75%  181/240 frames  0:03  ETA 0:01  52.6 fps
+```
+
 ### シーン
 
 | 名前 | 内容 |

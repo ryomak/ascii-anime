@@ -52,7 +52,7 @@ func TestProbeSwapsSizeForRotatedVideo(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if info.Width != tt.w || info.Height != tt.h || info.FPS != 5 {
+		if info.Width != tt.w || info.Height != tt.h || info.FPS != 5 || info.Duration != 1 {
 			t.Errorf("rotation %q: got %+v, want %dx%d@5", tt.rotation, info, tt.w, tt.h)
 		}
 	}

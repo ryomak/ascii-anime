@@ -10,7 +10,6 @@ import (
 	"time"
 
 	asciianime "github.com/ryomak/ascii-anime"
-	"github.com/ryomak/ascii-anime/anim"
 )
 
 func runList(stdout io.Writer) error {
@@ -83,13 +82,14 @@ func runRender(ctx context.Context, args []string, stderr io.Writer) error {
 	if sf.duration == 0 {
 		return errors.New("-d must be greater than 0 for render")
 	}
-	total := anim.SceneOptions{FPS: sf.fps, Duration: sf.duration}.FrameCount()
-	opts := append(sf.options(), asciianime.WithScale(*scale), asciianime.WithProgress(progress(stderr, total)))
-	if err := withSceneHint(asciianime.Render(ctx, name, *out, opts...)); err != nil {
-		fmt.Fprintln(stderr)
+	bar := startProgress(stderr, "rendering "+name)
+	opts := append(sf.options(), asciianime.WithScale(*scale), asciianime.WithProgress(bar.Update))
+	err = withSceneHint(asciianime.Render(ctx, name, *out, opts...))
+	bar.Finish(err)
+	if err != nil {
 		return err
 	}
-	fmt.Fprintf(stderr, "\nwrote %s\n", *out)
+	fmt.Fprintf(stderr, "wrote %s\n", *out)
 	return nil
 }
 
@@ -105,14 +105,4 @@ func requireOutput(path string) error {
 		return errors.New("-o is required")
 	}
 	return nil
-}
-
-func progress(w io.Writer, total int) func(int) {
-	return func(n int) {
-		if total > 0 {
-			fmt.Fprintf(w, "\rrendering %d/%d frames", n, total)
-			return
-		}
-		fmt.Fprintf(w, "\rrendering %d frames", n)
-	}
 }

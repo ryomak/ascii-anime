@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
 	asciianime "github.com/ryomak/ascii-anime"
 	"github.com/ryomak/ascii-anime/convert"
@@ -95,12 +96,13 @@ func runConvert(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	if cf.out == "" {
 		return asciianime.Convert(ctx, input, "", opts...)
 	}
-	opts = append(opts, asciianime.WithProgress(progress(stderr, 0)))
-	if err := asciianime.Convert(ctx, input, cf.out, opts...); err != nil {
-		fmt.Fprintln(stderr)
+	bar := startProgress(stderr, "converting "+filepath.Base(input))
+	err = asciianime.Convert(ctx, input, cf.out, append(opts, asciianime.WithProgress(bar.Update))...)
+	bar.Finish(err)
+	if err != nil {
 		return err
 	}
-	fmt.Fprintf(stderr, "\nwrote %s\n", cf.out)
+	fmt.Fprintf(stderr, "wrote %s\n", cf.out)
 	return nil
 }
 
