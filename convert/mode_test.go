@@ -66,7 +66,7 @@ func TestShapeFollowsEdgesWithTwoColors(t *testing.T) {
 		}
 		return color.RGBA{R: 120, A: 255}
 	})
-	c := Image(img, Options{Mode: ModeShape, Color: true}).At(0, 0)
+	c := Image(img, Options{Mode: ModeShape, Color: true, BackgroundLevel: 0.5}).At(0, 0)
 	cov := glyph.Coverage(c.Ch, 4, 8)
 	left, right := 0.0, 0.0
 	for i, v := range cov {
@@ -103,6 +103,23 @@ func TestFitUsesModeResolution(t *testing.T) {
 		}
 		if f.W != 40 || f.H != 10 {
 			t.Errorf("%v: grid %dx%d, want 40x10", m, f.W, f.H)
+		}
+	}
+}
+
+func TestBackgroundLevel(t *testing.T) {
+	orange := paint(4, 8, func(int, int) color.Color { return color.RGBA{R: 200, G: 100, A: 255} })
+	for _, m := range []Mode{ModeASCII, ModeShape, ModeBraille} {
+		for _, tt := range []struct {
+			level float64
+			want  frame.RGB
+		}{{0, frame.RGB{}}, {0.5, frame.RGB{R: 100, G: 50}}, {1, frame.RGB{R: 200, G: 100}}} {
+			px, py := m.PixelsPerCell()
+			img := paint(px, py, func(x, y int) color.Color { return orange.At(x, y) })
+			got := Image(img, Options{Mode: m, Color: true, Charset: CharsetStandard, BackgroundLevel: tt.level}).At(0, 0).BG
+			if got != tt.want {
+				t.Errorf("%v level %g: bg %+v, want %+v", m, tt.level, got, tt.want)
+			}
 		}
 	}
 }

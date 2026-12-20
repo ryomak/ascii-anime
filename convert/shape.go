@@ -68,7 +68,7 @@ func shapeCell(img image.Image, x, y int, opts Options) frame.Cell {
 	}
 	if variance/shapeN < flatVariance {
 		c := tint(average(colors[:], nil, false), opts)
-		return frame.Cell{Ch: pick(flatRamp, mean), FG: lift(c), BG: c.Scale(shapeBGDim)}
+		return frame.Cell{Ch: pick(flatRamp, mean), FG: lift(c), BG: c.Scale(opts.BackgroundLevel)}
 	}
 	best, bestScore := shapeTable()[0], -1.0
 	for _, g := range shapeTable() {
@@ -83,13 +83,11 @@ func shapeCell(img image.Image, x, y int, opts Options) frame.Cell {
 	return frame.Cell{
 		Ch: best.ch,
 		FG: lift(tint(average(colors[:], best.coverage[:], false), opts)),
-		BG: tint(average(colors[:], best.coverage[:], true), opts).Scale(shapeBGDim),
+		BG: tint(average(colors[:], best.coverage[:], true), opts).Scale(opts.BackgroundLevel),
 	}
 }
 
-// shapeBGDim darkens backgrounds and lift brightens ink so the characters
-// stand out from the colors behind them instead of melting into a mosaic.
-const shapeBGDim = 0.5
+// lift brightens ink so characters stand out from the colors behind them.
 
 // flatRamp textures cells with no edges by brightness, so smooth areas read
 // as ASCII too rather than as plain colored blocks.

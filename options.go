@@ -57,8 +57,9 @@ func WithMono() Option { return func(c *config) { c.convert.Color = false } }
 // WithInvert inverts brightness in Convert, for light backgrounds.
 func WithInvert() Option { return func(c *config) { c.convert.Invert = true } }
 
-// WithBackground makes Convert paint dimmed source colors behind glyphs.
-func WithBackground() Option { return func(c *config) { c.convert.Background = true } }
+// WithBackgroundLevel sets how bright Convert paints source colors behind
+// glyphs, from 0 (black) to 1 (full). The default is 0.5.
+func WithBackgroundLevel(v float64) Option { return func(c *config) { c.convert.BackgroundLevel = v } }
 
 // WithoutAudio stops Convert from copying the input's audio track.
 func WithoutAudio() Option { return func(c *config) { c.noAudio = true } }

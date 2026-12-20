@@ -102,5 +102,5 @@ func brailleCell(img image.Image, x, y int, opts Options) frame.Cell {
 	if opts.Color {
 		fg = boost(avg)
 	}
-	return frame.Cell{Ch: 0x2800 + bits, FG: fg, BG: tint(avg, opts).Scale(0.35)}
+	return frame.Cell{Ch: 0x2800 + bits, FG: fg, BG: tint(avg, opts).Scale(opts.BackgroundLevel)}
 }

@@ -19,7 +19,7 @@ type convertFlags struct {
 	fps          float64
 	scale        int
 	mono, invert bool
-	background   bool
+	bgLevel      float64
 	noAudio      bool
 }
 
@@ -33,7 +33,7 @@ func (cf *convertFlags) register(fs *flag.FlagSet) {
 	fs.StringVar(&cf.charset, "charset", "standard", `"standard", "detailed", or a custom dark-to-bright string`)
 	fs.BoolVar(&cf.mono, "mono", false, "white glyphs instead of source colors")
 	fs.BoolVar(&cf.invert, "invert", false, "invert brightness (for light backgrounds)")
-	fs.BoolVar(&cf.background, "bg", false, "paint dimmed source colors behind glyphs")
+	fs.Float64Var(&cf.bgLevel, "bg-level", convert.DefaultBackgroundLevel, "brightness of the source colors behind glyphs, 0 (black) to 1 (full); ignored by block mode")
 	fs.BoolVar(&cf.noAudio, "no-audio", false, "do not copy audio into the output video")
 }
 
@@ -45,6 +45,7 @@ func (cf *convertFlags) validate() error {
 		checkRange("rows", float64(cf.rows), 0, 500),
 		checkRange("fps", cf.fps, 0, 120),
 		checkRange("scale", float64(cf.scale), 1, 8),
+		checkRange("bg-level", cf.bgLevel, 0, 1),
 	)
 }
 
@@ -56,6 +57,7 @@ func (cf *convertFlags) options() []asciianime.Option {
 		asciianime.WithSize(cf.cols, cf.rows),
 		asciianime.WithFPS(cf.fps),
 		asciianime.WithScale(cf.scale),
+		asciianime.WithBackgroundLevel(cf.bgLevel),
 		asciianime.WithCharset(or(charset, cf.charset)),
 	}
 	flags := []struct {
@@ -64,7 +66,6 @@ func (cf *convertFlags) options() []asciianime.Option {
 	}{
 		{cf.mono, asciianime.WithMono()},
 		{cf.invert, asciianime.WithInvert()},
-		{cf.background, asciianime.WithBackground()},
 		{cf.noAudio, asciianime.WithoutAudio()},
 	}
 	for _, f := range flags {

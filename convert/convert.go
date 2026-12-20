@@ -28,16 +28,22 @@ type Options struct {
 	Charset string
 	// Color keeps each pixel's hue as the glyph color; otherwise glyphs are white.
 	Color bool
-	// Background paints the pixel color dimmed behind the glyph.
-	Background bool
-	Invert     bool
-	Mode       Mode
+	// BackgroundLevel is how bright the source color painted behind glyphs
+	// is, from 0 (black) to 1 (full). ModeBlock ignores it, since its
+	// background is the lower pixel itself.
+	BackgroundLevel float64
+	Invert          bool
+	Mode            Mode
 }
+
+// DefaultBackgroundLevel dims backgrounds to half, so glyphs stay readable
+// over the colors behind them instead of melting into a mosaic.
+const DefaultBackgroundLevel = 0.5
 
 // DefaultOptions use ModeShape: all printable ASCII glyphs matched by shape
 // with two colors per cell, the most detailed result that stays ASCII.
 func DefaultOptions() Options {
-	return Options{Charset: CharsetStandard, Color: true, Mode: ModeShape}
+	return Options{Charset: CharsetStandard, Color: true, Mode: ModeShape, BackgroundLevel: DefaultBackgroundLevel}
 }
 
 // Image converts img into a frame. img must already be scaled to the grid
@@ -89,10 +95,7 @@ func cell(c frame.RGB, ramp []rune, opts Options) frame.Cell {
 	if opts.Color {
 		fg = boost(c)
 	}
-	var bg frame.RGB
-	if opts.Background {
-		bg = c.Scale(0.35)
-	}
+	bg := c.Scale(opts.BackgroundLevel)
 	return frame.Cell{Ch: ch, FG: fg, BG: bg}
 }
 

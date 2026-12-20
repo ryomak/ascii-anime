@@ -51,7 +51,7 @@ func TestImageKeepsHue(t *testing.T) {
 	if c := mono.At(0, 0).FG; c.R != c.G || c.G != c.B {
 		t.Errorf("mono glyph should be gray, got %+v", c)
 	}
-	bg := Image(solid(1, 1, color.RGBA{R: 200, A: 255}), Options{Charset: CharsetStandard, Background: true})
+	bg := Image(solid(1, 1, color.RGBA{R: 200, A: 255}), Options{Charset: CharsetStandard, BackgroundLevel: 0.5})
 	if bg.At(0, 0).BG == (frame.RGB{}) {
 		t.Error("Background option should paint the cell")
 	}

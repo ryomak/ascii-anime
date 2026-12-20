@@ -65,7 +65,8 @@ ascii-anime convert photo.jpg             # 画像は一度だけ表示
 | `-cols` / `-rows` | 端末サイズ / ファイル出力は幅 120 | 文字数。縦横比は元の映像に合わせる |
 | `-fps` | 元の fps（最大 30） | フレームレート |
 | `-charset` | `standard` | `standard`、`detailed`、または暗い順に並べた任意の文字列 |
-| `-mono` / `-invert` / `-bg` | | 白黒にする / 明暗を反転する / 背景にも色を塗る |
+| `-bg-level` | 0.5 | 背景に敷く元の色の明るさ。0 で黒、1 で元の明るさ（block では無視） |
+| `-mono` / `-invert` | | 白黒にする / 明暗を反転する |
 | `-no-audio` | | 音声を引き継がない |
 
 `-mode` の違い:
