@@ -24,7 +24,7 @@ func (tr xmasTree) shape(r int) (half int, v float64) {
 	tierRows := float64(tr.height) / float64(tr.tiers)
 	tier := min(tr.tiers-1, int(float64(r)/tierRows))
 	v = (float64(r) - float64(tier)*tierRows) / math.Max(1, tierRows)
-	outline := float64(r)*0.5 + v*tierRows*0.45 - float64(tier)*0.4
+	outline := float64(r)*0.62 + v*tierRows*0.55 - float64(tier)*0.5
 	return max(int(outline), r/3), v
 }
 
@@ -70,7 +70,7 @@ func (tr xmasTree) decorate(f *frame.Frame, t float64, x, y int, u, v float64, h
 		return
 	}
 	tierRows := float64(tr.height) / float64(tr.tiers)
-	if math.Abs(v-(0.15+0.65*(u+1)/2)) < 0.5/math.Max(1, tierRows) {
+	if math.Abs(v-swag(u)) < 0.6/math.Max(1, tierRows) {
 		garland(f, t, x, y, u)
 		return
 	}
@@ -79,17 +79,23 @@ func (tr xmasTree) decorate(f *frame.Frame, t float64, x, y int, u, v float64, h
 	}
 }
 
-// garland is a strand of bulbs wrapped diagonally around each tier; a wave
-// of brightness chases along it.
+// swag is where a garland hangs inside a tier: pinned near the tier's
+// edges and sagging lowest in the middle.
+func swag(u float64) float64 {
+	return 0.3 + 0.45*(1-u*u)
+}
+
+// garland is a strand of bulbs draped across each tier; a wave of
+// brightness chases along it.
 func garland(f *frame.Frame, t float64, x, y int, u float64) {
-	b := 0.35 + 0.65*pulse(u*9-t*5+float64(y)*0.7)
+	b := 0.45 + 0.55*pulse(u*9-t*5+float64(y)*0.7)
 	if x%2 != 0 {
-		f.Put(x, y, '-', frame.Lerp(frame.Hex(0x6b5a1a), frame.Hex(0xd9b860), b))
+		f.Put(x, y, '~', frame.Lerp(frame.Hex(0x8a7428), frame.Hex(0xf0d27a), b))
 		return
 	}
-	c := frame.HSV(float64(x*37+y*11)+t*40, 0.55, 1)
-	f.Put(x, y, 'o', frame.Lerp(c.Scale(0.3), c, b))
-	f.SetBG(x, y, f.At(x, y).BG.Add(c.Scale(0.2*b)))
+	c := frame.HSV(float64(x*37+y*11)+t*40, 0.5, 1)
+	f.Put(x, y, 'o', frame.Lerp(c.Scale(0.4), c, b))
+	f.SetBG(x, y, f.At(x, y).BG.Add(c.Scale(0.3*b)))
 }
 
 func ornament(f *frame.Frame, t float64, x, y int) {
@@ -116,7 +122,7 @@ func (tr xmasTree) trunk(f *frame.Frame, groundY int) {
 // star draws a glowing star whose rays twinkle; its size follows the tree.
 func (tr xmasTree) star(f *frame.Frame, t float64) {
 	cy, cx := tr.top-1, tr.cx
-	size := max(1, tr.height/14)
+	size := max(2, tr.height/8)
 	b := pulse(t * 2.5)
 	gold := frame.Lerp(frame.Hex(0xffb000), frame.Hex(0xfff7c2), b)
 	glow(f, float64(cx), float64(cy), float64(size)*5+3*b, frame.Hex(0x6b5200), 0.9)
@@ -135,6 +141,8 @@ func (tr xmasTree) star(f *frame.Frame, t float64) {
 			f.Put(cx+ray.dx*k, cy+ray.dy*k, ray.ch, gold.Scale(0.5+0.5*fade))
 		}
 	}
+	f.Put(cx-1, cy, '<', gold)
+	f.Put(cx+1, cy, '>', gold)
 	f.Put(cx, cy, '*', frame.Hex(0xffffff))
 }
 

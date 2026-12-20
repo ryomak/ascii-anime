@@ -40,7 +40,7 @@ var codecArgs = map[string][]string{
 	".mp4":  {"-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", "-movflags", "+faststart"},
 	".mov":  {"-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18"},
 	".webm": {"-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", "-b:v", "0", "-crf", "30"},
-	".gif":  {"-filter_complex", "[0:v]split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=3"},
+	".gif":  {"-filter_complex", "[0:v]split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a"},
 }
 
 // NewEncoder starts ffmpeg writing to path. The container and codec are
