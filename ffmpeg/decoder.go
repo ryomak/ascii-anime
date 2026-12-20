@@ -3,28 +3,31 @@ package ffmpeg
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"image"
 	"io"
 	"iter"
+	"math"
 	"os/exec"
 	"strconv"
 	"strings"
 )
 
-// Info describes the first video stream of a file.
+// Info describes the first video stream of a file as it is displayed:
+// rotation metadata and non-square pixels are already applied to the size.
 type Info struct {
 	Width, Height int
 	FPS           float64
 }
 
-// Probe reads the size and frame rate of path with ffprobe.
+// Probe reads the display size and frame rate of path with ffprobe.
 func Probe(ctx context.Context, path string) (Info, error) {
 	out, err := exec.CommandContext(ctx, "ffprobe",
 		"-v", "error", "-select_streams", "v:0",
-		"-show_entries", "stream=width,height,r_frame_rate",
-		"-of", "csv=p=0", path,
+		"-show_entries", "stream=width,height,r_frame_rate,sample_aspect_ratio:stream_side_data=rotation",
+		"-of", "json", path,
 	).Output()
 	if err != nil {
 		if ee, ok := errors.AsType[*exec.ExitError](err); ok {
@@ -32,24 +35,49 @@ func Probe(ctx context.Context, path string) (Info, error) {
 		}
 		return Info{}, fmt.Errorf("run ffprobe (is ffmpeg installed?): %w", err)
 	}
-	return parseProbe(strings.TrimSpace(string(out)))
+	return parseProbe(out)
 }
 
-func parseProbe(line string) (Info, error) {
-	parts := strings.Split(strings.SplitN(line, "\n", 2)[0], ",")
-	if len(parts) < 3 {
-		return Info{}, fmt.Errorf("no video stream found (ffprobe said %q)", line)
+type probeOutput struct {
+	Streams []struct {
+		Width        int    `json:"width"`
+		Height       int    `json:"height"`
+		FrameRate    string `json:"r_frame_rate"`
+		SampleAspect string `json:"sample_aspect_ratio"`
+		SideData     []struct {
+			Rotation float64 `json:"rotation"`
+		} `json:"side_data_list"`
+	} `json:"streams"`
+}
+
+func parseProbe(data []byte) (Info, error) {
+	var out probeOutput
+	if err := json.Unmarshal(data, &out); err != nil {
+		return Info{}, fmt.Errorf("parse ffprobe output: %w", err)
 	}
-	w, errW := strconv.Atoi(parts[0])
-	h, errH := strconv.Atoi(parts[1])
-	if err := errors.Join(errW, errH); err != nil {
-		return Info{}, fmt.Errorf("parse video size %q: %w", line, err)
+	if len(out.Streams) == 0 || out.Streams[0].Width <= 0 || out.Streams[0].Height <= 0 {
+		return Info{}, errors.New("no video stream found")
 	}
-	return Info{Width: w, Height: h, FPS: parseRate(parts[2])}, nil
+	st := out.Streams[0]
+	w, h := st.Width, st.Height
+	if sar := parseRatio(st.SampleAspect, ":"); sar > 0 {
+		w = int(math.Round(float64(w) * sar))
+	}
+	for _, sd := range st.SideData {
+		if math.Mod(math.Abs(sd.Rotation), 180) == 90 {
+			w, h = h, w
+		}
+	}
+	return Info{Width: w, Height: h, FPS: parseRate(st.FrameRate)}, nil
 }
 
 func parseRate(s string) float64 {
-	num, den, ok := strings.Cut(s, "/")
+	return parseRatio(s, "/")
+}
+
+// parseRatio reads "a<sep>b" or a plain number. Invalid input yields 0.
+func parseRatio(s, sep string) float64 {
+	num, den, ok := strings.Cut(s, sep)
 	n, err := strconv.ParseFloat(num, 64)
 	if err != nil {
 		return 0
@@ -76,6 +104,10 @@ type DecodeOptions struct {
 // kills ffmpeg, so callers may break at any time.
 func Decode(ctx context.Context, path string, opts DecodeOptions) iter.Seq2[*image.RGBA, error] {
 	return func(yield func(*image.RGBA, error) bool) {
+		if opts.Width <= 0 || opts.Height <= 0 {
+			yield(nil, fmt.Errorf("invalid decode size %dx%d", opts.Width, opts.Height))
+			return
+		}
 		ctx, cancel := context.WithCancel(ctx)
 		defer cancel()
 
@@ -104,23 +136,26 @@ func Decode(ctx context.Context, path string, opts DecodeOptions) iter.Seq2[*ima
 			}
 		}()
 
+		var readErr error
 		for {
 			img := image.NewRGBA(image.Rect(0, 0, opts.Width, opts.Height))
-			_, err := io.ReadFull(stdout, img.Pix)
-			if errors.Is(err, io.EOF) {
+			if _, readErr = io.ReadFull(stdout, img.Pix); readErr != nil {
 				break
-			}
-			if err != nil {
-				yield(nil, fmt.Errorf("read frame: %w: %s", err, stderr.String()))
-				return
 			}
 			if !yield(img, nil) {
 				return
 			}
 		}
+		if !errors.Is(readErr, io.EOF) {
+			cancel()
+		}
 		waited = true
-		if err := cmd.Wait(); err != nil {
-			yield(nil, fmt.Errorf("ffmpeg decode %s: %w: %s", path, err, strings.TrimSpace(stderr.String())))
+		waitErr := cmd.Wait()
+		switch {
+		case waitErr != nil:
+			yield(nil, fmt.Errorf("ffmpeg decode %s: %w: %s", path, waitErr, strings.TrimSpace(stderr.String())))
+		case !errors.Is(readErr, io.EOF):
+			yield(nil, fmt.Errorf("read frame from ffmpeg: %w", readErr))
 		}
 	}
 }
