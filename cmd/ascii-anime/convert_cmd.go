@@ -74,7 +74,7 @@ func runConvert(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	fs.SetOutput(stderr)
 	var cf convertFlags
 	cf.register(fs)
-	input, err := parseArgs(fs, args)
+	input, err := parseInterspersed(fs, args)
 	if err != nil {
 		return err
 	}

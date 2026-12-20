@@ -56,7 +56,7 @@ func runPlay(ctx context.Context, args []string, stdout, stderr io.Writer) error
 	fs.SetOutput(stderr)
 	var sf sceneFlags
 	sf.register(fs, "(default: terminal size)", 0)
-	name, err := parseArgs(fs, args)
+	name, err := parseInterspersed(fs, args)
 	if err != nil {
 		return err
 	}
@@ -73,7 +73,7 @@ func runRender(ctx context.Context, args []string, stderr io.Writer) error {
 	sf.register(fs, "(default: 120x40)", 10*time.Second)
 	out := fs.String("o", "", "output file (.mp4 .gif .webm .mov .txt .ans)")
 	scale := fs.Int("scale", 1, "pixel scale of each character (video only)")
-	name, err := parseArgs(fs, args)
+	name, err := parseInterspersed(fs, args)
 	if err != nil {
 		return err
 	}
