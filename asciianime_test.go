@@ -82,7 +82,9 @@ func TestRenderThenConvertVideo(t *testing.T) {
 	}
 
 	text := filepath.Join(dir, "tree.txt")
-	if err := asciianime.Convert(t.Context(), video, text, asciianime.WithSize(30, 0)); err != nil {
+	var lastDone, lastTotal int
+	track := asciianime.WithProgress(func(done, total int) { lastDone, lastTotal = done, total })
+	if err := asciianime.Convert(t.Context(), video, text, asciianime.WithSize(30, 0), track); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(text)
@@ -92,6 +94,9 @@ func TestRenderThenConvertVideo(t *testing.T) {
 	frames := strings.Split(string(data), "\f\n")
 	if len(frames) != 10 {
 		t.Fatalf("got %d frames, want 10", len(frames))
+	}
+	if lastDone != 10 || lastTotal != 10 {
+		t.Errorf("progress ended at %d/%d, want 10/10", lastDone, lastTotal)
 	}
 	lines := strings.Split(strings.TrimSuffix(frames[0], "\n"), "\n")
 	if len(lines[0]) != 30 || strings.TrimSpace(frames[0]) == "" {

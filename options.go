@@ -21,7 +21,7 @@ type config struct {
 	convert       convert.Options
 	noAudio       bool
 	out           io.Writer
-	progress      func(frames int)
+	progress      ProgressFunc
 }
 
 func newConfig(opts []Option) config {
@@ -67,8 +67,12 @@ func WithoutAudio() Option { return func(c *config) { c.noAudio = true } }
 // WithOutput sets where terminal output goes (default os.Stdout).
 func WithOutput(w io.Writer) Option { return func(c *config) { c.out = w } }
 
+// ProgressFunc receives the number of frames written so far and the
+// expected total, which is 0 when the length of the source is unknown.
+type ProgressFunc func(done, total int)
+
 // WithProgress registers a callback run after each exported frame.
-func WithProgress(fn func(frames int)) Option { return func(c *config) { c.progress = fn } }
+func WithProgress(fn ProgressFunc) Option { return func(c *config) { c.progress = fn } }
 
 // terminalSize reports the size of w when it is a terminal, keeping the last
 // row free so the screen never scrolls.

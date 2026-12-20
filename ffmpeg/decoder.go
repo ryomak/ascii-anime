@@ -20,13 +20,15 @@ import (
 type Info struct {
 	Width, Height int
 	FPS           float64
+	// Duration is the container length in seconds, or 0 when unknown.
+	Duration float64
 }
 
 // Probe reads the display size and frame rate of path with ffprobe.
 func Probe(ctx context.Context, path string) (Info, error) {
 	out, err := exec.CommandContext(ctx, "ffprobe",
 		"-v", "error", "-select_streams", "v:0",
-		"-show_entries", "stream=width,height,r_frame_rate,sample_aspect_ratio:stream_side_data=rotation",
+		"-show_entries", "stream=width,height,r_frame_rate,sample_aspect_ratio:stream_side_data=rotation:format=duration",
 		"-of", "json", path,
 	).Output()
 	if err != nil {
@@ -48,6 +50,9 @@ type probeOutput struct {
 			Rotation float64 `json:"rotation"`
 		} `json:"side_data_list"`
 	} `json:"streams"`
+	Format struct {
+		Duration string `json:"duration"`
+	} `json:"format"`
 }
 
 func parseProbe(data []byte) (Info, error) {
@@ -68,7 +73,8 @@ func parseProbe(data []byte) (Info, error) {
 			w, h = h, w
 		}
 	}
-	return Info{Width: w, Height: h, FPS: parseRate(st.FrameRate)}, nil
+	duration, _ := strconv.ParseFloat(out.Format.Duration, 64)
+	return Info{Width: w, Height: h, FPS: parseRate(st.FrameRate), Duration: duration}, nil
 }
 
 func parseRate(s string) float64 {
