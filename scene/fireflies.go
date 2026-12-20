@@ -20,7 +20,6 @@ func fireflies(t float64, w, h int) *frame.Frame {
 	return f
 }
 
-// forest draws a row of conifer silhouettes reaching up to tallness * grassY.
 func forest(f *frame.Frame, grassY int, tallness float64, c frame.RGB, seed int) {
 	for x := range f.W {
 		trunkX := x - x%7 + 3
@@ -56,8 +55,6 @@ func grass(f *frame.Frame, t float64, grassY int) {
 	}
 }
 
-// swarm moves fireflies along smooth noise paths; each one pulses and lights
-// up its surroundings.
 func swarm(f *frame.Frame, t float64) {
 	n := max(6, f.W*f.H/120)
 	for i := range n {

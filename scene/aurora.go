@@ -18,8 +18,6 @@ func aurora(t float64, w, h int) *frame.Frame {
 	return f
 }
 
-// curtain draws one aurora band: vertical rays that hang from a wavy lower
-// edge, green at the bottom fading to violet at the top.
 func curtain(f *frame.Frame, t float64, horizon, band int) {
 	seed := 40 + band*13
 	H := float64(horizon)
@@ -66,7 +64,6 @@ func mountains(f *frame.Frame, horizon int) {
 	}
 }
 
-// reflect mirrors the sky into a lake below the horizon with gentle ripples.
 func reflect(f *frame.Frame, t float64, horizon int) {
 	for y := horizon; y < f.H; y++ {
 		src := horizon - 1 - (y - horizon)

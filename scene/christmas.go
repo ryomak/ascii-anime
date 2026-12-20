@@ -44,8 +44,6 @@ func snowGround(f *frame.Frame, t float64, groundY int) {
 	}
 }
 
-// tree draws a three-tier fir whose leaves twinkle with ornaments and a
-// chasing garland of lights.
 func tree(f *frame.Frame, t float64, cx, top, height int) {
 	tiers := 3
 	for r := range height {
@@ -83,7 +81,6 @@ func ornament(f *frame.Frame, t float64, x, y, dx, half int) {
 	f.SetBG(x, y, f.At(x, y).BG.Add(c.Scale(0.15*b)))
 }
 
-// garland is a diagonal string of lights whose brightness chases along it.
 func garland(f *frame.Frame, t float64, cx, y, half int) {
 	for i := 1; i < 6; i++ {
 		x := cx - half + int(wrap(float64(y*3+i*7), float64(2*half+1)))

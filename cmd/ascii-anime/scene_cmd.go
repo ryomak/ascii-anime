@@ -105,7 +105,6 @@ func requireOutput(path string) error {
 	return nil
 }
 
-// progress prints "frames/total" on one line. total <= 0 prints only frames.
 func progress(w io.Writer, total int) func(int) {
 	return func(n int) {
 		if total > 0 {

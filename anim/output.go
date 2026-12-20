@@ -29,7 +29,7 @@ func Play(ctx context.Context, w io.Writer, src Source, fps float64) error {
 	if _, err := io.WriteString(w, altScreenOn); err != nil {
 		return err
 	}
-	defer io.WriteString(w, altScreenOff) //nolint:errcheck // best-effort terminal restore
+	defer io.WriteString(w, altScreenOff)
 
 	tick := time.NewTicker(time.Duration(float64(time.Second) / fps))
 	defer tick.Stop()
@@ -127,7 +127,7 @@ func exportText(ctx context.Context, path string, src Source, opts ExportOptions
 			return ferr
 		}
 		if n > 0 {
-			bw.WriteString("\f\n") //nolint:errcheck // surfaced by Flush
+			bw.WriteString("\f\n")
 		}
 		if colored {
 			err = render.ANSI(bw, f)

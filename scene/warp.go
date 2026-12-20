@@ -6,8 +6,6 @@ import (
 	"github.com/ryomak/ascii-anime/frame"
 )
 
-// warp flies through a 3D starfield; stars stream outward from the center
-// leaving colored trails.
 func warp(t float64, w, h int) *frame.Frame {
 	f := frame.New(w, h, frame.Blank(frame.Hex(0x02010a)))
 	cx, cy := float64(w)/2, float64(h)/2

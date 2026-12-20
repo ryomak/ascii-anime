@@ -48,7 +48,6 @@ func parseProbe(line string) (Info, error) {
 	return Info{Width: w, Height: h, FPS: parseRate(parts[2])}, nil
 }
 
-// parseRate turns "30000/1001" into 29.97. Unknown rates become 0.
 func parseRate(s string) float64 {
 	num, den, ok := strings.Cut(s, "/")
 	n, err := strconv.ParseFloat(num, 64)
@@ -101,7 +100,7 @@ func Decode(ctx context.Context, path string, opts DecodeOptions) iter.Seq2[*ima
 		defer func() {
 			if !waited {
 				cancel()
-				_ = cmd.Wait() // stopped early on purpose; the kill status is expected
+				_ = cmd.Wait()
 			}
 		}()
 

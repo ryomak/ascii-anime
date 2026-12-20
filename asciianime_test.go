@@ -64,7 +64,6 @@ func TestRenderRejectsUnknownFormat(t *testing.T) {
 	}
 }
 
-// Scene -> mp4 -> ASCII text: exercises encoder, decoder and converter together.
 func TestRenderThenConvertVideo(t *testing.T) {
 	needFFmpeg(t)
 	dir := t.TempDir()

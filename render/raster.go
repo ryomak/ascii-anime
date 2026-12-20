@@ -62,7 +62,6 @@ func (r *Raster) drawCell(img *image.RGBA, ox, oy int, c frame.Cell) {
 	}
 }
 
-// glyph returns the coverage mask for ch, or nil for blanks.
 func (r *Raster) glyph(ch rune) *image.Alpha {
 	if ch == ' ' || ch == 0 {
 		return nil

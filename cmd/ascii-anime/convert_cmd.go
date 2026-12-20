@@ -96,7 +96,6 @@ func runConvert(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	return nil
 }
 
-// or returns v, or fallback when v is the zero value.
 func or[T comparable](v, fallback T) T {
 	var zero T
 	if v == zero {

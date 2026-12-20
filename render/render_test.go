@@ -69,11 +69,9 @@ func TestRasterPaintsCells(t *testing.T) {
 	if b := img.Bounds(); b.Dx() != 3*CellW*2 || b.Dy() != 2*CellH*2 {
 		t.Fatalf("size = %v", b)
 	}
-	// An empty cell is pure background.
 	if c := img.RGBAAt(1*CellW*2+3, 3); c.R != 0 || c.B != 0x10 {
 		t.Errorf("background pixel = %v", c)
 	}
-	// The glyph 'A' leaves red pixels inside its cell.
 	red := false
 	for y := range CellH * 2 {
 		for x := range CellW * 2 {
