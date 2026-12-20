@@ -64,6 +64,6 @@ func swarm(f *frame.Frame, t float64) {
 		b := math.Pow(pulse(t*(1.5+hash(i, 84)*2)+hash(i, 85)*9), 2)
 		c := frame.Lerp(frame.Hex(0xb6ff4a), frame.Hex(0xfff27a), hash(i, 86))
 		glow(f, x, y, 3+3*b, c.Scale(0.5), 0.6*b)
-		f.Put(int(x), int(y), pick(".o*@", b), frame.Lerp(c.Scale(0.3), c, b))
+		plot(f, x, y, pick(".o*@", b), frame.Lerp(c.Scale(0.3), c, b))
 	}
 }

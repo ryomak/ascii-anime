@@ -61,3 +61,9 @@ func disc(f *frame.Frame, cx, cy, r float64, c frame.RGB) {
 		}
 	}
 }
+
+// plot draws at continuous coordinates, flooring so that particles slightly
+// left of or above the frame stay hidden instead of piling up at 0.
+func plot(f *frame.Frame, x, y float64, ch rune, fg frame.RGB) {
+	f.Put(int(math.Floor(x)), int(math.Floor(y)), ch, fg)
+}

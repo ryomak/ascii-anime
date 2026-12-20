@@ -26,7 +26,7 @@ func warp(t float64, w, h int) *frame.Frame {
 			x := cx + math.Cos(angle)*radius*scale*float64(w)*0.5
 			y := cy + math.Sin(angle)*radius*scale*float64(h)*0.5
 			b := math.Min(1, 1.2*(1-zt/depth)) * (1 - float64(trail)*0.25)
-			f.Put(int(x), int(y), pick(".:-+*@", b*b), frame.HSV(hue, 0.55, 0.25+0.75*b))
+			plot(f, x, y, pick(".:-+*@", b*b), frame.HSV(hue, 0.55, 0.25+0.75*b))
 		}
 	}
 	return f

@@ -135,7 +135,7 @@ func snowfall(f *frame.Frame, t float64) {
 		x := hash(i, 22)*float64(f.W) + math.Sin(t*(0.5+hash(i, 23))+hash(i, 24)*6)*1.5
 		y := wrap(hash(i, 25)*float64(f.H)+t*speed, float64(f.H))
 		near := hash(i, 26)
-		f.Put(int(x), int(y), pick(".+*o", near), frame.Lerp(frame.Hex(0x8090c0), frame.Hex(0xffffff), near))
+		plot(f, x, y, pick(".+*o", near), frame.Lerp(frame.Hex(0x8090c0), frame.Hex(0xffffff), near))
 	}
 }
 
