@@ -14,8 +14,10 @@ package asciianime
 import (
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"math"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -100,6 +102,9 @@ func IsStill(path string) bool {
 // plays the video in the terminal, or prints an image once.
 func Convert(ctx context.Context, input, output string, opts ...Option) error {
 	c := newConfig(opts)
+	if err := checkDistinct(input, output); err != nil {
+		return err
+	}
 	info, err := ffmpeg.Probe(ctx, input)
 	if err != nil {
 		return err
@@ -118,6 +123,20 @@ func Convert(ctx context.Context, input, output string, opts ...Option) error {
 	default:
 		return anim.Play(ctx, c.out, src, vo.FPS)
 	}
+}
+
+// checkDistinct stops Convert from truncating its own input, which ffmpeg
+// would do before the decoder finished reading it.
+func checkDistinct(input, output string) error {
+	if output == "" {
+		return nil
+	}
+	in, errIn := os.Stat(input)
+	out, errOut := os.Stat(output)
+	if errIn == nil && errOut == nil && os.SameFile(in, out) {
+		return fmt.Errorf("output %s is the same file as the input", output)
+	}
+	return nil
 }
 
 func (c config) videoOptions(info ffmpeg.Info, toTerminal bool) convert.VideoOptions {

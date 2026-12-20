@@ -166,3 +166,17 @@ func TestConvertImage(t *testing.T) {
 		t.Fatalf("got %dx%d", f.W, f.H)
 	}
 }
+
+func TestConvertRefusesToOverwriteInput(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "same.mp4")
+	if err := os.WriteFile(path, []byte("not really a video"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := asciianime.Convert(t.Context(), path, path)
+	if err == nil || !strings.Contains(err.Error(), "same file") {
+		t.Fatalf("err = %v, want a same-file error", err)
+	}
+	if data, _ := os.ReadFile(path); string(data) != "not really a video" {
+		t.Error("input was modified")
+	}
+}

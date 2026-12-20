@@ -10,6 +10,7 @@ import (
 	"time"
 
 	asciianime "github.com/ryomak/ascii-anime"
+	"github.com/ryomak/ascii-anime/anim"
 )
 
 func runList(stdout io.Writer) error {
@@ -82,7 +83,7 @@ func runRender(ctx context.Context, args []string, stderr io.Writer) error {
 	if sf.duration == 0 {
 		return errors.New("-d must be greater than 0 for render")
 	}
-	total := int(sf.duration.Seconds() * sf.fps)
+	total := anim.SceneOptions{FPS: sf.fps, Duration: sf.duration}.FrameCount()
 	opts := append(sf.options(), asciianime.WithScale(*scale), asciianime.WithProgress(progress(stderr, total)))
 	if err := withSceneHint(asciianime.Render(ctx, name, *out, opts...)); err != nil {
 		fmt.Fprintln(stderr)
