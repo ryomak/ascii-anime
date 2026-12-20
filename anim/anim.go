@@ -22,12 +22,24 @@ type SceneOptions struct {
 	Duration time.Duration
 }
 
+// FrameCount is the number of frames FromScene yields, or -1 when endless.
+func (o SceneOptions) FrameCount() int {
+	if o.Duration <= 0 {
+		return -1
+	}
+	return int(math.Round(o.Duration.Seconds() * o.FPS))
+}
+
 // FromScene samples s at a fixed frame rate.
 func FromScene(s scene.Scene, opts SceneOptions) Source {
 	return func(yield func(*frame.Frame, error) bool) {
-		total := math.MaxInt
-		if opts.Duration > 0 {
-			total = int(math.Round(opts.Duration.Seconds() * opts.FPS))
+		if err := checkFPS(opts.FPS); err != nil {
+			yield(nil, err)
+			return
+		}
+		total := opts.FrameCount()
+		if total < 0 {
+			total = math.MaxInt
 		}
 		for i := range total {
 			if !yield(s.Render(float64(i)/opts.FPS, opts.Width, opts.Height), nil) {

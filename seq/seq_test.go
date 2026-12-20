@@ -40,12 +40,17 @@ func TestWithContextStops(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	n := 0
-	for range WithContext(ctx, ints([]int{1, 2, 3, 4}, -1)) {
+	var last error
+	for _, err := range WithContext(ctx, ints([]int{1, 2, 3, 4}, -1)) {
+		if err != nil {
+			last = err
+			continue
+		}
 		if n++; n == 2 {
 			cancel()
 		}
 	}
-	if n != 2 {
-		t.Fatalf("read %d values after cancel, want 2", n)
+	if n != 2 || !errors.Is(last, context.Canceled) {
+		t.Fatalf("read %d values, last err %v; want 2 values then context.Canceled", n, last)
 	}
 }

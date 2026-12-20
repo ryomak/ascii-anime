@@ -85,6 +85,7 @@ func runRender(ctx context.Context, args []string, stderr io.Writer) error {
 	total := int(sf.duration.Seconds() * sf.fps)
 	opts := append(sf.options(), asciianime.WithScale(*scale), asciianime.WithProgress(progress(stderr, total)))
 	if err := withSceneHint(asciianime.Render(ctx, name, *out, opts...)); err != nil {
+		fmt.Fprintln(stderr)
 		return err
 	}
 	fmt.Fprintf(stderr, "\nwrote %s\n", *out)

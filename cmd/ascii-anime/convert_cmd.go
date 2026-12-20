@@ -90,6 +90,7 @@ func runConvert(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	}
 	opts = append(opts, asciianime.WithProgress(progress(stderr, 0)))
 	if err := asciianime.Convert(ctx, input, cf.out, opts...); err != nil {
+		fmt.Fprintln(stderr)
 		return err
 	}
 	fmt.Fprintf(stderr, "\nwrote %s\n", cf.out)
