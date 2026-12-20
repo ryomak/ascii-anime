@@ -1,0 +1,106 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+
+	asciianime "github.com/ryomak/ascii-anime"
+	"github.com/ryomak/ascii-anime/convert"
+)
+
+type convertFlags struct {
+	out, charset string
+	cols, rows   int
+	fps          float64
+	scale        int
+	mono, invert bool
+	background   bool
+	noAudio      bool
+}
+
+func (cf *convertFlags) register(fs *flag.FlagSet) {
+	fs.StringVar(&cf.out, "o", "", "output file (.mp4 .gif .webm .mov .txt .ans); omit to show in the terminal")
+	fs.IntVar(&cf.cols, "cols", 0, "width in characters (default: terminal width, or 120 for files)")
+	fs.IntVar(&cf.rows, "rows", 0, "maximum height in characters (default: terminal height)")
+	fs.Float64Var(&cf.fps, "fps", 0, "frame rate (default: source rate, capped at 30)")
+	fs.IntVar(&cf.scale, "scale", 1, "pixel scale of each character (video output only)")
+	fs.StringVar(&cf.charset, "charset", "standard", `"standard", "detailed", or a custom dark-to-bright string`)
+	fs.BoolVar(&cf.mono, "mono", false, "white glyphs instead of source colors")
+	fs.BoolVar(&cf.invert, "invert", false, "invert brightness (for light backgrounds)")
+	fs.BoolVar(&cf.background, "bg", false, "paint dimmed source colors behind glyphs")
+	fs.BoolVar(&cf.noAudio, "no-audio", false, "do not copy audio into the output video")
+}
+
+func (cf *convertFlags) validate() error {
+	return errors.Join(
+		checkRange("cols", float64(cf.cols), 0, 1000),
+		checkRange("rows", float64(cf.rows), 0, 500),
+		checkRange("fps", cf.fps, 0, 120),
+		checkRange("scale", float64(cf.scale), 1, 8),
+	)
+}
+
+func (cf *convertFlags) options() []asciianime.Option {
+	charset := map[string]string{"standard": convert.CharsetStandard, "detailed": convert.CharsetDetailed}[cf.charset]
+	opts := []asciianime.Option{
+		asciianime.WithSize(cf.cols, cf.rows),
+		asciianime.WithFPS(cf.fps),
+		asciianime.WithScale(cf.scale),
+		asciianime.WithCharset(or(charset, cf.charset)),
+	}
+	flags := []struct {
+		on  bool
+		opt asciianime.Option
+	}{
+		{cf.mono, asciianime.WithMono()},
+		{cf.invert, asciianime.WithInvert()},
+		{cf.background, asciianime.WithBackground()},
+		{cf.noAudio, asciianime.WithoutAudio()},
+	}
+	for _, f := range flags {
+		if f.on {
+			opts = append(opts, f.opt)
+		}
+	}
+	return opts
+}
+
+func runConvert(ctx context.Context, args []string, stdout, stderr io.Writer) error {
+	fs := flag.NewFlagSet("convert", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	var cf convertFlags
+	cf.register(fs)
+	input, err := parseArgs(fs, args)
+	if err != nil {
+		return err
+	}
+	if err := cf.validate(); err != nil {
+		return err
+	}
+	if _, err := os.Stat(input); err != nil {
+		return fmt.Errorf("input: %w", err)
+	}
+	opts := append(cf.options(), asciianime.WithOutput(stdout))
+	if cf.out == "" {
+		return asciianime.Convert(ctx, input, "", opts...)
+	}
+	opts = append(opts, asciianime.WithProgress(progress(stderr, 0)))
+	if err := asciianime.Convert(ctx, input, cf.out, opts...); err != nil {
+		return err
+	}
+	fmt.Fprintf(stderr, "\nwrote %s\n", cf.out)
+	return nil
+}
+
+// or returns v, or fallback when v is the zero value.
+func or[T comparable](v, fallback T) T {
+	var zero T
+	if v == zero {
+		return fallback
+	}
+	return v
+}

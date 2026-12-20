@@ -1,1 +1,127 @@
 # ascii-anime
+
+ターミナルで動く、色付きのアスキーアニメを作る Go の CLI とライブラリです。
+
+![christmas](docs/christmas.gif)
+
+- クリスマスツリーやオーロラなどのシーンを、24bit カラーでターミナルに表示する
+- シーンを mp4 / gif / webm / mov、テキスト（`.txt` / `.ans`）に書き出す
+- mp4 や画像を渡すと、アスキーアートに変換してターミナルで再生したり、動画に書き出したりする（音声も引き継ぐ）
+
+## 必要なもの
+
+- Go 1.27 以上
+- 動画の書き出しと変換には `ffmpeg` / `ffprobe`（`brew install ffmpeg`）。ターミナル再生とテキスト出力だけなら不要です
+- 24bit カラー対応のターミナル（iTerm2、WezTerm、Ghostty、Kitty、最近の Terminal.app など）
+
+## インストール
+
+```sh
+go install github.com/ryomak/ascii-anime/cmd/ascii-anime@latest
+```
+
+## CLI
+
+```sh
+ascii-anime list                          # シーン一覧
+ascii-anime play christmas                # ターミナルで再生（Ctrl-C で終了）
+ascii-anime play aurora -fps 30 -d 20s    # 30fps で 20 秒
+ascii-anime render moonsea -o moon.mp4 -w 160 -h 50 -d 15s -scale 2
+ascii-anime render fireflies -o fireflies.gif -w 80 -h 24 -fps 12 -d 5s
+ascii-anime convert input.mp4             # mp4 をアスキーにしてターミナルで再生
+ascii-anime convert input.mp4 -o ascii.mp4 -cols 160   # アスキー動画として書き出す（音声付き）
+ascii-anime convert photo.jpg             # 画像は一度だけ表示
+```
+
+### シーン
+
+| 名前 | 内容 |
+|------|------|
+| `christmas` | 雪の降る夜のクリスマスツリー。オーナメントと電飾が点滅する |
+| `aurora` | 揺れるオーロラと、それを映す湖と山並み |
+| `fireflies` | 月夜の森を舞う蛍 |
+| `moonsea` | 流れ星と、月光がきらめく海 |
+| `warp` | 色とりどりの星の中をワープ |
+
+### 主なフラグ
+
+`play` / `render`
+
+| フラグ | 既定値 | 意味 |
+|--------|--------|------|
+| `-w`, `-h` | play: 端末サイズ / render: 120x40 | 文字数での幅と高さ |
+| `-fps` | 20 | フレームレート |
+| `-d` | play: 無制限 / render: 10s | 長さ |
+| `-o` | | 出力先（render のみ。拡張子で形式が決まる） |
+| `-scale` | 1 | 動画で 1 文字を何倍に拡大するか |
+
+`convert`
+
+| フラグ | 既定値 | 意味 |
+|--------|--------|------|
+| `-o` | なし（端末に表示） | 出力先 |
+| `-cols` / `-rows` | 端末サイズ / ファイル出力は幅 120 | 文字数。縦横比は元の映像に合わせる |
+| `-fps` | 元の fps（最大 30） | フレームレート |
+| `-charset` | `standard` | `standard`、`detailed`、または暗い順に並べた任意の文字列 |
+| `-mono` / `-invert` / `-bg` | | 白黒にする / 明暗を反転する / 背景にも色を塗る |
+| `-no-audio` | | 音声を引き継がない |
+
+## ライブラリとして使う
+
+```go
+import asciianime "github.com/ryomak/ascii-anime"
+
+ctx := context.Background()
+
+// ターミナルで再生
+asciianime.Play(ctx, "christmas")
+
+// 動画に書き出す
+asciianime.Render(ctx, "aurora", "aurora.mp4",
+	asciianime.WithSize(160, 50), asciianime.WithDuration(15*time.Second))
+
+// mp4 をアスキー動画に変換する
+asciianime.Convert(ctx, "input.mp4", "ascii.mp4", asciianime.WithSize(160, 0))
+
+// メモリ上の画像を変換する
+f, _ := asciianime.ConvertImage(img, 100)
+render.ANSI(os.Stdout, f)
+```
+
+### 自作のシーン
+
+シーンは「時刻 `t`（秒）とサイズを受け取ってフレームを返す純粋な関数」です。同じ引数なら必ず同じ絵になるので、どの fps でも書き出せて、テストもしやすくなります。
+
+```go
+spinner := asciianime.SceneFunc{
+	ID: "spinner",
+	Fn: func(t float64, w, h int) *frame.Frame {
+		f := frame.New(w, h, frame.Blank(frame.Hex(0x101020)))
+		ch := []rune(`|/-\`)[int(t*8)%4]
+		f.Put(w/2, h/2, ch, frame.HSV(t*120, 0.8, 1))
+		return f
+	},
+}
+asciianime.PlayScene(ctx, spinner)
+asciianime.RenderScene(ctx, spinner, "spinner.gif", asciianime.WithDuration(3*time.Second))
+```
+
+### パッケージ構成
+
+| パッケージ | 役割 |
+|------------|------|
+| `asciianime`（ルート） | 入口。`Play` / `Render` / `Convert` と Option |
+| `frame` | 色付き文字のグリッド（`Frame`、`Cell`、`RGB`） |
+| `scene` | 組み込みシーンと `Scene` インターフェース |
+| `anim` | フレーム列（`iter.Seq2[*frame.Frame, error]`）を端末やファイルに流す |
+| `render` | ANSI 出力（差分描画）、プレーンテキスト、画像へのラスタライズ |
+| `convert` | 画像・動画からアスキーへの変換 |
+| `ffmpeg` | ffmpeg / ffprobe のラッパー |
+| `seq` | `iter.Seq2[T, error]` 用の generic なヘルパー（`Map`、`Take`、`Collect`） |
+
+## 開発
+
+```sh
+go test ./...                       # ffmpeg がなければ動画のテストはスキップされる
+go test -run x -bench . ./scene     # シーン描画のベンチマーク
+```
