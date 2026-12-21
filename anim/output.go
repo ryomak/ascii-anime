@@ -144,6 +144,9 @@ func startEncoder(ctx context.Context, path string, raster *render.Raster, f *fr
 	if w > MaxVideoSide || h > MaxVideoSide {
 		return nil, fmt.Errorf("video frame %dx%d exceeds %dpx; lower the size or scale", w, h, MaxVideoSide)
 	}
+	if err := ffmpeg.Require(); err != nil {
+		return nil, err
+	}
 	return ffmpeg.NewEncoder(ctx, path, ffmpeg.EncodeOptions{Width: w &^ 1, Height: h &^ 1, FPS: opts.FPS, AudioFrom: opts.AudioFrom})
 }
 

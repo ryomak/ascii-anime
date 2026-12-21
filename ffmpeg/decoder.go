@@ -26,6 +26,9 @@ type Info struct {
 
 // Probe reads the display size and frame rate of path with ffprobe.
 func Probe(ctx context.Context, path string) (Info, error) {
+	if err := lookFFprobe(); err != nil {
+		return Info{}, err
+	}
 	out, err := exec.CommandContext(ctx, "ffprobe",
 		"-v", "error", "-select_streams", "v:0",
 		"-show_entries", "stream=width,height,r_frame_rate,sample_aspect_ratio:stream_side_data=rotation:format=duration",
@@ -35,7 +38,7 @@ func Probe(ctx context.Context, path string) (Info, error) {
 		if ee, ok := errors.AsType[*exec.ExitError](err); ok {
 			return Info{}, fmt.Errorf("ffprobe %s: %s", path, strings.TrimSpace(string(ee.Stderr)))
 		}
-		return Info{}, fmt.Errorf("run ffprobe (is ffmpeg installed?): %w", err)
+		return Info{}, fmt.Errorf("run ffprobe: %w", err)
 	}
 	return parseProbe(out)
 }
@@ -114,6 +117,10 @@ func Decode(ctx context.Context, path string, opts DecodeOptions) iter.Seq2[*ima
 			yield(nil, fmt.Errorf("invalid decode size %dx%d", opts.Width, opts.Height))
 			return
 		}
+		if err := lookFFmpeg(); err != nil {
+			yield(nil, err)
+			return
+		}
 		ctx, cancel := context.WithCancel(ctx)
 		defer cancel()
 
@@ -131,7 +138,7 @@ func Decode(ctx context.Context, path string, opts DecodeOptions) iter.Seq2[*ima
 			return
 		}
 		if err := cmd.Start(); err != nil {
-			yield(nil, fmt.Errorf("start ffmpeg (is it installed?): %w", err))
+			yield(nil, fmt.Errorf("start ffmpeg: %w", err))
 			return
 		}
 		waited := false

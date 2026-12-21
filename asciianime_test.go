@@ -23,6 +23,32 @@ func needFFmpeg(t *testing.T) {
 	if _, err := exec.LookPath("ffmpeg"); err != nil {
 		t.Skip("ffmpeg not installed")
 	}
+	if _, err := exec.LookPath("ffprobe"); err != nil {
+		t.Skip("ffprobe not installed")
+	}
+}
+
+func hideFFmpeg(t *testing.T) {
+	t.Helper()
+	t.Setenv("PATH", t.TempDir())
+}
+
+func writeWhitePNG(t *testing.T, path string) {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, 40, 20))
+	for i := range img.Pix {
+		img.Pix[i] = 255
+	}
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := png.Encode(file, img); err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestRenderCustomSceneToText(t *testing.T) {
@@ -129,20 +155,9 @@ func TestConvertCopiesAudio(t *testing.T) {
 }
 
 func TestConvertStillPrintsOnce(t *testing.T) {
-	needFFmpeg(t)
+	hideFFmpeg(t)
 	path := filepath.Join(t.TempDir(), "white.png")
-	img := image.NewRGBA(image.Rect(0, 0, 40, 20))
-	for i := range img.Pix {
-		img.Pix[i] = 255
-	}
-	file, err := os.Create(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := png.Encode(file, img); err != nil {
-		t.Fatal(err)
-	}
-	file.Close()
+	writeWhitePNG(t, path)
 
 	var buf bytes.Buffer
 	if err := asciianime.Convert(t.Context(), path, "", asciianime.WithOutput(&buf), asciianime.WithSize(20, 0), asciianime.WithMono()); err != nil {
@@ -153,6 +168,55 @@ func TestConvertStillPrintsOnce(t *testing.T) {
 	}
 	if !strings.Contains(buf.String(), "@@@@") || strings.Contains(buf.String(), "\x1b[?1049h") {
 		t.Errorf("still image should print plain colored text once: %q", buf.String())
+	}
+}
+
+func TestConvertStillToTextWithoutFFmpeg(t *testing.T) {
+	hideFFmpeg(t)
+	dir := t.TempDir()
+	src := filepath.Join(dir, "white.png")
+	writeWhitePNG(t, src)
+	dst := filepath.Join(dir, "white.txt")
+	if err := asciianime.Convert(t.Context(), src, dst, asciianime.WithSize(20, 0), asciianime.WithMono()); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "@@@@") {
+		t.Fatalf("still text export looks wrong:\n%s", data)
+	}
+}
+
+func TestConvertVideoWithoutFFmpeg(t *testing.T) {
+	hideFFmpeg(t)
+	path := filepath.Join(t.TempDir(), "clip.mp4")
+	if err := os.WriteFile(path, []byte("not really a video"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := asciianime.Convert(t.Context(), path, "", asciianime.WithOutput(&bytes.Buffer{}))
+	if err == nil || !errors.Is(err, ffmpeg.ErrNotFound) {
+		t.Fatalf("err = %v, want ffmpeg.ErrNotFound", err)
+	}
+}
+
+func TestRenderVideoWithoutFFmpeg(t *testing.T) {
+	hideFFmpeg(t)
+	err := asciianime.Render(t.Context(), "warp", filepath.Join(t.TempDir(), "warp.mp4"),
+		asciianime.WithSize(8, 4), asciianime.WithFPS(5), asciianime.WithDuration(time.Second))
+	if err == nil || !errors.Is(err, ffmpeg.ErrNotFound) {
+		t.Fatalf("err = %v, want ffmpeg.ErrNotFound", err)
+	}
+}
+
+func TestRenderTextWithoutFFmpeg(t *testing.T) {
+	hideFFmpeg(t)
+	out := filepath.Join(t.TempDir(), "warp.txt")
+	err := asciianime.Render(t.Context(), "warp", out,
+		asciianime.WithSize(8, 4), asciianime.WithFPS(5), asciianime.WithDuration(time.Second))
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 

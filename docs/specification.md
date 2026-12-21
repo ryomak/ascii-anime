@@ -14,7 +14,7 @@ ascii-anime は、色付きのアスキーアニメを扱う Go のライブラ�
 - 同じ処理をライブラリとして他の Go プログラムから呼ぶ
 - 自作シーンを関数として渡し、再生や書き出しする
 
-ターミナル再生とテキスト出力（`.txt` / `.ans`）だけなら ffmpeg は不要です。動画の書き出し、動画・画像ファイルの変換には `ffmpeg` と `ffprobe` が PATH にある必要があります。
+ターミナル再生、テキスト出力（`.txt` / `.ans`）、静止画ファイルの変換だけなら ffmpeg は不要です。動画の書き出しと動画ファイルの変換には `ffmpeg` が PATH にある必要があり、動画の読み込みには `ffprobe` も必要です。無いときは `ffmpeg is not installed` を含むエラーを返します。
 
 ## ビルドと実行
 
@@ -24,7 +24,7 @@ go build -o ascii-anime ./cmd/ascii-anime
 go install github.com/ryomak/ascii-anime/cmd/ascii-anime@latest
 ```
 
-`ffmpeg` が無い環境では、動画を扱うテストはスキップされます。
+`ffmpeg` が無い環境では、動画を扱うテストはスキップされます。ビルドと、再生・テキスト・静止画のテストは ffmpeg なしで通ります。CI は ffmpeg をインストールしません。
 
 CLI:
 
@@ -128,7 +128,7 @@ ascii-anime convert <input> [-o FILE] [flags]
 
 画像ファイルの端末表示は、代替画面に入らず 1 フレームだけ ANSI 出力します。動画の端末表示はシーン再生と同じく再生ループです。
 
-ライブラリの `ConvertImage` はメモリ上の `image.Image` をフレームにします。ファイルのデコードには使いません。
+ライブラリの `ConvertImage` はメモリ上の `image.Image` をフレームにします。静止画ファイルは Go の画像デコーダ（png / jpeg / bmp / webp / tiff）で読みます。動画ファイルのデコードには ffmpeg を使います。
 
 ## ライブラリ入口
 
@@ -157,7 +157,7 @@ ascii-anime convert <input> [-o FILE] [flags]
 | `render` | ANSI、差分描画、プレーンテキスト、画像ラスタライズ |
 | `convert` | 画像・動画からアスキーへの変換 |
 | `glyph` | 文字の被覆マスク |
-| `ffmpeg` | `ffmpeg` / `ffprobe` の起動。表示サイズは回転メタデータと非正方画素を反映する |
+| `ffmpeg` | 任意。`ffmpeg` / `ffprobe` の起動。表示サイズは回転メタデータと非正方画素を反映する。バイナリが無いときは `ErrNotFound` |
 | `seq` | `iter.Seq2[T, error]` の `Map` / `Take` / `WithContext` / `Collect` |
 
 依存モジュールは `golang.org/x/image` と `golang.org/x/term` です。
@@ -170,7 +170,7 @@ go test -run x -bench . ./scene
 go test -bench . ./convert
 ```
 
-シーンは決定性、時間変化、極小・極大サイズ、ASCII のみを確認します。動画テストは ffmpeg が無いとスキップします。ベンチマークはシーン描画と変換モードにあります。
+シーンは決定性、時間変化、極小・極大サイズ、ASCII のみを確認します。動画テストは ffmpeg が無いとスキップします。ffmpeg が無いこと自体を確かめるテストは PATH から外して実行します。ベンチマークはシーン描画と変換モードにあります。
 
 ## このリポジトリに無いもの
 

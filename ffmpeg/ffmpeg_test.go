@@ -1,8 +1,10 @@
 package ffmpeg
 
 import (
+	"errors"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -11,6 +13,14 @@ func needFFmpeg(t *testing.T) {
 	if _, err := exec.LookPath("ffmpeg"); err != nil {
 		t.Skip("ffmpeg not installed")
 	}
+	if _, err := exec.LookPath("ffprobe"); err != nil {
+		t.Skip("ffprobe not installed")
+	}
+}
+
+func hideFFmpeg(t *testing.T) {
+	t.Helper()
+	t.Setenv("PATH", t.TempDir())
 }
 
 func ffmpegRun(t *testing.T, args ...string) {
@@ -59,10 +69,8 @@ func TestProbeSwapsSizeForRotatedVideo(t *testing.T) {
 }
 
 func TestDecodeRejectsEmptySize(t *testing.T) {
-	needFFmpeg(t)
-	clip := makeClip(t, "")
 	n := 0
-	for _, err := range Decode(t.Context(), clip, DecodeOptions{}) {
+	for _, err := range Decode(t.Context(), "clip.mp4", DecodeOptions{}) {
 		if err == nil {
 			t.Fatal("decoded a frame with zero size")
 		}
@@ -80,6 +88,30 @@ func TestDecodeReportsFFmpegError(t *testing.T) {
 	}
 	if got == nil {
 		t.Fatal("expected an error for a missing file")
+	}
+}
+
+func TestMissingFFmpegReportsClearError(t *testing.T) {
+	hideFFmpeg(t)
+	_, err := Probe(t.Context(), "clip.mp4")
+	if err == nil || !errors.Is(err, ErrNotFound) {
+		t.Fatalf("Probe err = %v, want ErrNotFound", err)
+	}
+	if !strings.Contains(err.Error(), "ffprobe") {
+		t.Errorf("Probe error should name ffprobe: %v", err)
+	}
+
+	var got error
+	for _, err := range Decode(t.Context(), "clip.mp4", DecodeOptions{Width: 4, Height: 4}) {
+		got = err
+	}
+	if got == nil || !errors.Is(got, ErrNotFound) {
+		t.Fatalf("Decode err = %v, want ErrNotFound", got)
+	}
+
+	_, err = NewEncoder(t.Context(), filepath.Join(t.TempDir(), "out.mp4"), EncodeOptions{Width: 2, Height: 2, FPS: 10})
+	if err == nil || !errors.Is(err, ErrNotFound) {
+		t.Fatalf("NewEncoder err = %v, want ErrNotFound", err)
 	}
 }
 

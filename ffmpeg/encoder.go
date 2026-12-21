@@ -1,5 +1,3 @@
-// Package ffmpeg wraps the ffmpeg and ffprobe binaries for encoding frames to
-// video files and decoding video files into images.
 package ffmpeg
 
 import (
@@ -53,6 +51,9 @@ func NewEncoder(ctx context.Context, path string, opts EncodeOptions) (*Encoder,
 	if opts.Width%2 != 0 || opts.Height%2 != 0 {
 		return nil, fmt.Errorf("video size %dx%d must be even", opts.Width, opts.Height)
 	}
+	if err := lookFFmpeg(); err != nil {
+		return nil, err
+	}
 	args := []string{
 		"-hide_banner", "-loglevel", "error", "-y",
 		"-f", "rawvideo", "-pix_fmt", "rgba",
@@ -73,7 +74,7 @@ func NewEncoder(ctx context.Context, path string, opts EncodeOptions) (*Encoder,
 		return nil, fmt.Errorf("ffmpeg stdin: %w", err)
 	}
 	if err := cmd.Start(); err != nil {
-		return nil, fmt.Errorf("start ffmpeg (is it installed?): %w", err)
+		return nil, fmt.Errorf("start ffmpeg: %w", err)
 	}
 	return &Encoder{cmd: cmd, stdin: stdin, stderr: stderr, opts: opts}, nil
 }
