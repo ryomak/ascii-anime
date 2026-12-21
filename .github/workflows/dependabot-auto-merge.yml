@@ -1,0 +1,104 @@
+name: Dependabot auto-merge
+
+# CI が成功した Dependabot PR だけを対象にする。
+# main に必須ステータスチェックが無い間は、--auto だと CI 前にマージされ得るため、
+# チェック `build`（画面上は CI / build）の成功を確認してからマージする。
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  auto-merge:
+    name: auto-merge
+    runs-on: ubuntu-latest
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    steps:
+      - name: Resolve Dependabot pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          pr_json="$(gh pr list \
+            --repo "$GITHUB_REPOSITORY" \
+            --state open \
+            --base main \
+            --head "$HEAD_BRANCH" \
+            --json number,url,author,headRefOid,isCrossRepository)"
+          match="$(printf '%s' "$pr_json" | jq -c --arg sha "$HEAD_SHA" '
+            map(select(
+              (.author.login == "dependabot[bot]" or .author.login == "dependabot") and
+              .headRefOid == $sha and
+              .isCrossRepository == false
+            ))
+          ')"
+          count="$(printf '%s' "$match" | jq 'length')"
+          if [ "$count" -ne 1 ]; then
+            echo "No matching Dependabot pull request for this CI run."
+            echo "number=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '%s' "$match" | jq -r '
+            "number=\(.[0].number)",
+            "url=\(.[0].url)"
+          ' >> "$GITHUB_OUTPUT"
+
+      - name: Confirm CI check build succeeded
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          conclusion="$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/check-runs" \
+            --jq '[.check_runs[] | select(.name == "build")] | sort_by(.started_at) | last | .conclusion // empty')"
+          if [ "$conclusion" != "success" ]; then
+            echo "CI check build is not successful (conclusion=${conclusion:-missing})."
+            exit 1
+          fi
+
+      - name: Enable auto-merge after CI
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ steps.pr.outputs.url }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          # 必須チェックがある場合は通過後にマージされる。
+          # 必須チェックが無く既にマージ可能な場合、GitHub は auto-merge を受け付けない。
+          # そのときは、直前で確認した build 成功コミットだけをマージする。
+          if gh pr merge --auto --squash --match-head-commit "$HEAD_SHA" "$PR_URL"; then
+            exit 0
+          fi
+          merge_state="$(gh pr view "$PR_URL" --json mergeable,mergeStateStatus,headRefOid --jq '[.mergeable, .mergeStateStatus, .headRefOid] | @tsv')"
+          mergeable="$(printf '%s' "$merge_state" | cut -f1)"
+          state="$(printf '%s' "$merge_state" | cut -f2)"
+          current_sha="$(printf '%s' "$merge_state" | cut -f3)"
+          if [ "$current_sha" != "$HEAD_SHA" ]; then
+            echo "Pull request head moved after CI; refusing to merge."
+            exit 1
+          fi
+          if [ "$mergeable" = "MERGEABLE" ] && [ "$state" = "CLEAN" ]; then
+            echo "Auto-merge is unavailable because the pull request is already mergeable; merging the CI-validated commit."
+            gh pr merge --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
+            exit 0
+          fi
+          echo "Auto-merge could not be enabled (mergeable=${mergeable}, state=${state})."
+          exit 1
