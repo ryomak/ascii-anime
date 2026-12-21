@@ -7,11 +7,14 @@
 - クリスマスツリーやオーロラなどのシーンを、24bit カラーでターミナルに表示する
 - シーンを mp4 / gif / webm / mov、テキスト（`.txt` / `.ans`）に書き出す
 - mp4 や画像を渡すと、アスキーアートに変換してターミナルで再生したり、動画に書き出したりする（音声も引き継ぐ）
+- 同じ処理を Go のライブラリとして組み込める
+
+仕様の詳細は [docs/specification.md](docs/specification.md) にあります。
 
 ## 必要なもの
 
 - Go 1.27 以上
-- 動画の書き出しと変換には `ffmpeg` / `ffprobe`（`brew install ffmpeg`）。ターミナル再生とテキスト出力だけなら不要です
+- 動画の書き出しと変換には `ffmpeg` / `ffprobe`（macOS なら `brew install ffmpeg`）。ターミナル再生とテキスト出力だけなら不要です
 - 24bit カラー対応のターミナル（iTerm2、WezTerm、Ghostty、Kitty、最近の Terminal.app など）
 
 ## インストール
@@ -20,7 +23,15 @@
 go install github.com/ryomak/ascii-anime/cmd/ascii-anime@latest
 ```
 
-## CLI
+ソースからビルドする場合:
+
+```sh
+git clone https://github.com/ryomak/ascii-anime.git
+cd ascii-anime
+go build -o ascii-anime ./cmd/ascii-anime
+```
+
+## 使い方
 
 ```sh
 ascii-anime list                          # シーン一覧
@@ -79,7 +90,7 @@ ascii-anime convert photo.jpg             # 画像は一度だけ表示
 
 | モード | 1文字あたり | 向いている場面 |
 |--------|-------------|----------------|
-| `shape` | 4x8 画素 | 既定。ASCII 95 文字から形が一番近いものを選び、文字色と背景色の2色を当てる。ファイル出力で `-cols` を大きくすると字幕まで読める |
+| `shape` | 4x8 画素 | 既定。印刷可能な ASCII 文字から形が一番近いものを選び、文字色と背景色の2色を当てる。ファイル出力で `-cols` を大きくすると字幕まで読める |
 | `braille` | 2x4 点 | 点字で一番細かい。縦長動画をターミナルで見るときなど、文字数が少ないときに強い |
 | `block` | 1x2 画素 | `▀` で色を一番忠実に出す（文字は出ない） |
 | `ascii` | 1 画素 | 明るさだけで ` .:-=+*#%@` を選ぶ古典的な表現 |
@@ -137,6 +148,7 @@ asciianime.RenderScene(ctx, spinner, "spinner.gif", asciianime.WithDuration(3*ti
 | `render` | ANSI 出力（差分描画）、プレーンテキスト、画像へのラスタライズ |
 | `convert` | 画像・動画からアスキーへの変換 |
 | `ffmpeg` | ffmpeg / ffprobe のラッパー |
+| `glyph` | 文字の被覆マスク。動画のラスタライズと shape 変換が同じ見た目を使う |
 | `seq` | `iter.Seq2[T, error]` 用の generic なヘルパー（`Map`、`Take`、`Collect`） |
 
 ## 開発
@@ -145,3 +157,13 @@ asciianime.RenderScene(ctx, spinner, "spinner.gif", asciianime.WithDuration(3*ti
 go test ./...                       # ffmpeg がなければ動画のテストはスキップされる
 go test -run x -bench . ./scene     # シーン描画のベンチマーク
 ```
+
+`main` への push と、`main` 向けのプルリクエストでは GitHub Actions が `go build ./...` と `go test ./...` を実行します。
+
+## コントリビュート
+
+バグ報告、提案、プルリクエストを歓迎します。手順は [CONTRIBUTING.md](CONTRIBUTING.md)、参加時の約束は [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) を見てください。脆弱性は公開 Issue ではなく [SECURITY.md](SECURITY.md) の手順で報告してください。
+
+## ライセンス
+
+[MIT License](LICENSE) です。Copyright (c) 2026 kurisu ryoma。
