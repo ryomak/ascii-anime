@@ -117,7 +117,13 @@ asciianime.Convert(ctx, "input.mp4", "ascii.mp4", asciianime.WithSize(160, 0))
 // メモリ上の画像を変換する
 f, _ := asciianime.ConvertImage(img, 100)
 render.ANSI(os.Stdout, f)
+
+// ブラウザでは文字グリッドと色を canvas に描く（examples/browser-grid）
+display.Show(f)
+display.ShowGrid(rows, colors)
 ```
+
+ブラウザ表示の呼び方は [examples/browser-grid/README.md](examples/browser-grid/README.md) にあります。
 
 ### 自作のシーン
 
@@ -147,6 +153,8 @@ asciianime.RenderScene(ctx, spinner, "spinner.gif", asciianime.WithDuration(3*ti
 | `anim` | フレーム列（`iter.Seq2[*frame.Frame, error]`）を端末やファイルに流す |
 | `render` | ANSI 出力（差分描画）、プレーンテキスト、画像へのラスタライズ |
 | `convert` | 画像・動画からアスキーへの変換 |
+| `capture` | ブラウザの canvas から画素を読む |
+| `display` | 文字グリッドと色をブラウザの canvas に描く |
 | `ffmpeg` | 任意。ffmpeg / ffprobe のラッパー。動画の変換と書き出しだけが使う |
 | `glyph` | 文字の被覆マスク。動画のラスタライズと shape 変換が同じ見た目を使う |
 | `seq` | `iter.Seq2[T, error]` 用の generic なヘルパー（`Map`、`Take`、`Collect`） |

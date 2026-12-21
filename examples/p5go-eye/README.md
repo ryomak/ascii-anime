@@ -16,7 +16,7 @@ python3 -m http.server 8080
 1. `p5go` の `Draw` で目を描く
 2. `capture.Query("canvas")` で今のキャンバスを `image.RGBA` にする
 3. `asciianime.ConvertImage(img, cols)` で `*frame.Frame` にする
-4. セルごとに `frame.At` の文字と色を `Canvas.Text` で描く
+4. `display.Show(f)` でフレームの文字と色を canvas に描く。文字配列と色だけなら `display.ShowGrid(rows, colors)`
 
 `capture` はブラウザ専用です。動画の変換（ffmpeg）と端末再生は WASM では使えません。シーン描画と、メモリ上の画像の変換は使えます。
 

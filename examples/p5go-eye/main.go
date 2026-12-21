@@ -10,7 +10,7 @@ import (
 
 	asciianime "github.com/ryomak/ascii-anime"
 	"github.com/ryomak/ascii-anime/capture"
-	"github.com/ryomak/ascii-anime/frame"
+	"github.com/ryomak/ascii-anime/display"
 	"github.com/ryomak/p5go"
 )
 
@@ -52,15 +52,20 @@ func draw(c *p5go.Canvas) {
 	img, err := capture.Query("canvas")
 	if err != nil {
 		lastErr = err.Error()
+		fmt.Println(lastErr)
 		return
 	}
 	f, err := asciianime.ConvertImage(img, cols)
 	if err != nil {
 		lastErr = err.Error()
+		fmt.Println(lastErr)
 		return
 	}
 	lastErr = ""
-	drawASCII(c, f)
+	if err := display.Show(f); err != nil {
+		lastErr = err.Error()
+		fmt.Println(lastErr)
+	}
 }
 
 func drawEye(c *p5go.Canvas) {
@@ -135,33 +140,4 @@ func drawLid(c *p5go.Canvas, cx, cy, w, h float64) {
 	// Thin lids at the top and bottom keep the eye readable without covering the iris.
 	c.Ellipse(cx, -h*0.22, w*1.5, h*0.55)
 	c.Ellipse(cx, h*1.22, w*1.5, h*0.55)
-}
-
-func drawASCII(c *p5go.Canvas, f *frame.Frame) {
-	w, h := c.Width(), c.Height()
-	cw := w / float64(f.W)
-	ch := h / float64(f.H)
-	c.Background(0)
-	c.TextFont("monospace", ch*0.92)
-	// p5go.TextAlign passes a single p5 align, so glyphs are placed on the baseline.
-	c.TextAlign(p5go.CENTER)
-	c.NoStroke()
-	for y := 0; y < f.H; y++ {
-		for x := 0; x < f.W; x++ {
-			cell := f.At(x, y)
-			px := (float64(x) + 0.5) * cw
-			py := float64(y)*ch + ch*0.78
-			c.Fill(float64(cell.BG.R), float64(cell.BG.G), float64(cell.BG.B))
-			c.Rect(float64(x)*cw, float64(y)*ch, cw+0.5, ch+0.5)
-			if cell.Ch == 0 || cell.Ch == ' ' {
-				continue
-			}
-			c.Fill(float64(cell.FG.R), float64(cell.FG.G), float64(cell.FG.B))
-			c.Text(string(cell.Ch), px, py)
-		}
-	}
-	if lastErr != "" {
-		c.Fill(255, 80, 80)
-		c.Text(lastErr, w/2, 16)
-	}
 }

@@ -130,6 +130,8 @@ ascii-anime convert <input> [-o FILE] [flags]
 
 ライブラリの `ConvertImage` はメモリ上の `image.Image` をフレームにします。静止画ファイルは Go の画像デコーダ（png / jpeg / bmp / webp / tiff）で読みます。動画ファイルのデコードには ffmpeg を使います。
 
+ブラウザでは `capture` が canvas の画素を読み、`display.Show` が `*frame.Frame` を canvas に描きます。文字配列と色だけを渡すときは `display.ShowGrid(rows, colors)` です。`display.Grid` は同じ配列からフレームを作ります。詳細は `examples/browser-grid` にあります。
+
 ## ライブラリ入口
 
 ルートパッケージ `asciianime` が入口です。
@@ -156,6 +158,8 @@ ascii-anime convert <input> [-o FILE] [flags]
 | `anim` | フレーム列を端末またはファイルへ流す |
 | `render` | ANSI、差分描画、プレーンテキスト、画像ラスタライズ |
 | `convert` | 画像・動画からアスキーへの変換 |
+| `capture` | ブラウザの canvas から画素を読む |
+| `display` | 文字グリッドと色をブラウザの canvas に描く |
 | `glyph` | 文字の被覆マスク |
 | `ffmpeg` | 任意。`ffmpeg` / `ffprobe` の起動。表示サイズは回転メタデータと非正方画素を反映する。バイナリが無いときは `ErrNotFound` |
 | `seq` | `iter.Seq2[T, error]` の `Map` / `Take` / `WithContext` / `Collect` |
@@ -174,7 +178,7 @@ go test -bench . ./convert
 
 ## このリポジトリに無いもの
 
-- GUI、Web UI、ネットワークサーバー
+- 汎用の GUI、Web UI、ネットワークサーバー（ブラウザでは canvas へのグリッド描画のみ）
 - 音声の再生（変換時の音声コピーのみ）
 - シーンの対話操作や設定ファイル
 - 公式のパッケージマネージャ配布（インストールは `go install`）
