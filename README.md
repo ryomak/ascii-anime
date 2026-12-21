@@ -160,9 +160,7 @@ go test -run x -bench . ./scene     # シーン描画のベンチマーク
 
 `main` への push と、`main` 向けのプルリクエストでは GitHub Actions が `go build ./...` と `go test ./...` を実行します。
 
-## コントリビュート
-
-バグ報告、提案、プルリクエストを歓迎します。手順は [CONTRIBUTING.md](CONTRIBUTING.md)、参加時の約束は [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) を見てください。脆弱性は公開 Issue ではなく [SECURITY.md](SECURITY.md) の手順で報告してください。
+脆弱性は公開 Issue ではなく [SECURITY.md](SECURITY.md) の手順で報告してください。
 
 ## ライセンス
 
