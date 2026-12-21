@@ -10,6 +10,7 @@ import (
 
 	asciianime "github.com/ryomak/ascii-anime"
 	"github.com/ryomak/ascii-anime/capture"
+	"github.com/ryomak/ascii-anime/convert"
 	"github.com/ryomak/ascii-anime/display"
 	"github.com/ryomak/p5go"
 )
@@ -55,7 +56,9 @@ func draw(c *p5go.Canvas) {
 		fmt.Println(lastErr)
 		return
 	}
-	f, err := asciianime.ConvertImage(img, cols)
+	// ModeASCII keeps the live WASM loop cheap; ModeShape is the CLI default
+	// for quality but is too heavy for per-frame conversion.
+	f, err := asciianime.ConvertImage(img, cols, asciianime.WithMode(convert.ModeASCII))
 	if err != nil {
 		lastErr = err.Error()
 		fmt.Println(lastErr)

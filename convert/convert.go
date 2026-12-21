@@ -135,7 +135,8 @@ func GridSize(srcW, srcH, cols, maxRows int) (int, int) {
 }
 
 // Fit scales img to cols characters wide (rows capped by maxRows when > 0)
-// and converts it.
+// and converts it. An *image.RGBA already at the target pixel size is
+// converted in place (no scale copy).
 func Fit(img image.Image, cols, maxRows int, opts Options) (*frame.Frame, error) {
 	b := img.Bounds()
 	w, h := GridSize(b.Dx(), b.Dy(), cols, maxRows)
@@ -143,7 +144,11 @@ func Fit(img image.Image, cols, maxRows int, opts Options) (*frame.Frame, error)
 		return nil, fmt.Errorf("cannot fit %dx%d image into %d columns", b.Dx(), b.Dy(), cols)
 	}
 	px, py := opts.Mode.PixelsPerCell()
-	dst := image.NewRGBA(image.Rect(0, 0, w*px, h*py))
+	tw, th := w*px, h*py
+	if rgba, ok := img.(*image.RGBA); ok && b.Dx() == tw && b.Dy() == th {
+		return Image(rgba, opts), nil
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, tw, th))
 	draw.ApproxBiLinear.Scale(dst, dst.Bounds(), img, b, draw.Src, nil)
 	return Image(dst, opts), nil
 }

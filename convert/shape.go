@@ -68,10 +68,11 @@ func shapeCell(img image.Image, x, y int, opts Options) frame.Cell {
 	}
 	if variance/shapeN < flatVariance {
 		c := tint(average(colors[:], nil, false), opts)
-		return frame.Cell{Ch: pick(flatRamp, mean), FG: lift(c), BG: c.Scale(opts.BackgroundLevel)}
+		return frame.Cell{Ch: pickFlat(mean), FG: lift(c), BG: c.Scale(opts.BackgroundLevel)}
 	}
-	best, bestScore := shapeTable()[0], -1.0
-	for _, g := range shapeTable() {
+	table := shapeTable()
+	best, bestScore := table[0], -1.0
+	for _, g := range table {
 		cov := 0.0
 		for i, l := range luma {
 			cov += (l - mean) * g.centered[i]
@@ -90,16 +91,17 @@ func shapeCell(img image.Image, x, y int, opts Options) frame.Cell {
 // lift brightens ink so characters stand out from the colors behind them.
 
 // flatRamp textures cells with no edges by brightness, so smooth areas read
-// as ASCII too rather than as plain colored blocks.
+// as ASCII too rather than as plain colored blocks. ASCII-only so byte index
+// equals rune index.
 const flatRamp = " .:-=+*#%@"
 
 func lift(c frame.RGB) frame.RGB {
 	return c.Scale(1.25).Add(frame.RGB{R: 24, G: 24, B: 24})
 }
 
-func pick(ramp string, v float64) rune {
-	rs := []rune(ramp)
-	return rs[min(len(rs)-1, int(math.Max(0, v)*float64(len(rs))))]
+func pickFlat(v float64) rune {
+	i := min(len(flatRamp)-1, int(math.Max(0, v)*float64(len(flatRamp))))
+	return rune(flatRamp[i])
 }
 
 // average weights colors by coverage (or by 1-coverage when inverse is set);
