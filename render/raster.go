@@ -33,12 +33,26 @@ func (r *Raster) Size(w, h int) (int, int) {
 func (r *Raster) Image(f *frame.Frame) *image.RGBA {
 	pw, ph := r.Size(f.W, f.H)
 	img := image.NewRGBA(image.Rect(0, 0, pw, ph))
+	r.Draw(img, f)
+	return img
+}
+
+// Draw paints f into dst. dst must be exactly Size(f.W, f.H) pixels; on a
+// size mismatch Draw is a no-op. Callers that export many frames can reuse
+// one buffer across Draw calls to avoid per-frame allocations.
+func (r *Raster) Draw(dst *image.RGBA, f *frame.Frame) {
+	if dst == nil || f == nil {
+		return
+	}
+	pw, ph := r.Size(f.W, f.H)
+	if dst.Bounds().Dx() != pw || dst.Bounds().Dy() != ph {
+		return
+	}
 	for y := range f.H {
 		for x := range f.W {
-			r.drawCell(img, x*CellW*r.Scale, y*CellH*r.Scale, f.At(x, y))
+			r.drawCell(dst, x*CellW*r.Scale, y*CellH*r.Scale, f.At(x, y))
 		}
 	}
-	return img
 }
 
 func (r *Raster) drawCell(img *image.RGBA, ox, oy int, c frame.Cell) {

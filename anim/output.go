@@ -113,8 +113,12 @@ func checkFPS(fps float64) error {
 
 func exportVideo(ctx context.Context, path string, src Source, opts ExportOptions) error {
 	raster := render.NewRaster(opts.Scale)
-	var enc *ffmpeg.Encoder
-	n := 0
+	var (
+		enc     *ffmpeg.Encoder
+		buf     *image.RGBA
+		cropBuf *image.RGBA
+		n       int
+	)
 	for f, err := range seq.WithContext(ctx, src) {
 		if err == nil && enc == nil {
 			enc, err = startEncoder(ctx, path, raster, f, opts)
@@ -123,7 +127,16 @@ func exportVideo(ctx context.Context, path string, src Source, opts ExportOption
 			}
 		}
 		if err == nil {
-			err = enc.Write(evenCrop(raster.Image(f)))
+			pw, ph := raster.Size(f.W, f.H)
+			if buf == nil || buf.Bounds().Dx() != pw || buf.Bounds().Dy() != ph {
+				buf = image.NewRGBA(image.Rect(0, 0, pw, ph))
+			}
+			raster.Draw(buf, f)
+			frame := evenCropInto(cropBuf, buf)
+			if frame != buf {
+				cropBuf = frame
+			}
+			err = enc.Write(frame)
 		}
 		if err != nil {
 			return errors.Join(err, closeEncoder(ctx, enc))
@@ -199,14 +212,22 @@ func exportText(ctx context.Context, path string, src Source, opts ExportOptions
 
 // evenCrop drops a trailing odd row/column because yuv420p needs even sizes.
 func evenCrop(img *image.RGBA) *image.RGBA {
+	return evenCropInto(nil, img)
+}
+
+// evenCropInto is evenCrop with an optional reusable destination for the odd
+// size case. When img is already even, img is returned and dst is unused.
+func evenCropInto(dst, img *image.RGBA) *image.RGBA {
 	b := img.Bounds()
 	w, h := b.Dx()&^1, b.Dy()&^1
 	if w == b.Dx() && h == b.Dy() {
 		return img
 	}
-	out := image.NewRGBA(image.Rect(0, 0, w, h))
-	for y := range h {
-		copy(out.Pix[y*out.Stride:y*out.Stride+w*4], img.Pix[y*img.Stride:])
+	if dst == nil || dst.Bounds().Dx() != w || dst.Bounds().Dy() != h {
+		dst = image.NewRGBA(image.Rect(0, 0, w, h))
 	}
-	return out
+	for y := range h {
+		copy(dst.Pix[y*dst.Stride:y*dst.Stride+w*4], img.Pix[y*img.Stride:])
+	}
+	return dst
 }
