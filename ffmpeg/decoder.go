@@ -111,6 +111,10 @@ type DecodeOptions struct {
 
 // Decode streams the frames of path as RGBA images. Stopping the loop early
 // kills ffmpeg, so callers may break at any time.
+//
+// Each yielded image reuses one buffer: pixels stay valid only until the next
+// yield from the same sequence. Copy the image (or read it before the next
+// iteration) if you need to keep a frame.
 func Decode(ctx context.Context, path string, opts DecodeOptions) iter.Seq2[*image.RGBA, error] {
 	return func(yield func(*image.RGBA, error) bool) {
 		if opts.Width <= 0 || opts.Height <= 0 {
@@ -149,9 +153,9 @@ func Decode(ctx context.Context, path string, opts DecodeOptions) iter.Seq2[*ima
 			}
 		}()
 
+		img := image.NewRGBA(image.Rect(0, 0, opts.Width, opts.Height))
 		var readErr error
 		for {
-			img := image.NewRGBA(image.Rect(0, 0, opts.Width, opts.Height))
 			if _, readErr = io.ReadFull(stdout, img.Pix); readErr != nil {
 				break
 			}

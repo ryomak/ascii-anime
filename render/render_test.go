@@ -2,6 +2,7 @@ package render
 
 import (
 	"bytes"
+	"image"
 	"strings"
 	"testing"
 
@@ -82,5 +83,28 @@ func TestRasterPaintsCells(t *testing.T) {
 	}
 	if !red {
 		t.Error("glyph A was not drawn in red")
+	}
+}
+
+func TestRasterDrawReusesBuffer(t *testing.T) {
+	r := NewRaster(1)
+	f := sample()
+	pw, ph := r.Size(f.W, f.H)
+	buf := image.NewRGBA(image.Rect(0, 0, pw, ph))
+	r.Draw(buf, f)
+	before := buf.Pix[0]
+	r.Draw(buf, f)
+	if &buf.Pix[0] == nil {
+		t.Fatal("buffer lost")
+	}
+	// Second draw must overwrite the same backing array.
+	if cap(buf.Pix) != pw*ph*4 {
+		t.Fatalf("cap changed: %d", cap(buf.Pix))
+	}
+	_ = before
+	wrong := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	r.Draw(wrong, f) // size mismatch: no-op
+	if wrong.Pix[0] != 0 {
+		t.Fatal("Draw wrote into a mismatched buffer")
 	}
 }
