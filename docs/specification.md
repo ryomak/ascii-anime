@@ -130,7 +130,7 @@ ascii-anime convert <input> [-o FILE] [flags]
 
 ライブラリの `ConvertImage` はメモリ上の `image.Image` をフレームにします。静止画ファイルは Go の画像デコーダ（png / jpeg / bmp / webp / tiff）で読みます。動画ファイルのデコードには ffmpeg を使います。
 
-ブラウザでは `capture` が canvas の画素を読み、`display.Show` が `*frame.Frame` を canvas に描きます。文字配列と色だけを渡すときは `display.ShowGrid(rows, colors)` です。`display.Grid` は同じ配列からフレームを作ります。詳細は `examples/browser-grid` にあります。
+ブラウザでは `capture` が canvas の画素を読み、`display.Show` が `*frame.Frame` を canvas に描きます。文字配列と色だけを渡すときは `display.ShowGrid(rows, colors)` です。`display.Grid` は同じ配列からフレームを作ります。詳細は `examples/browser-grid` にあります。毎フレーム `ConvertImage` するライブ経路では `WithMode(convert.ModeASCII)` または `ModeBlock` を推奨します（既定の `ModeShape` は品質向きで重いです）。
 
 ## ライブラリ入口
 

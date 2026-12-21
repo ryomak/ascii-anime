@@ -14,13 +14,17 @@ type Mode int
 
 const (
 	// ModeASCII maps one pixel to one glyph from the charset by brightness.
+	// Prefer this (or ModeBlock) for live WASM / per-frame conversion; it is
+	// much cheaper than ModeShape.
 	ModeASCII Mode = iota
 	// ModeShape samples 4x8 pixels per cell and picks, among all printable
 	// ASCII characters, the one whose shape fits best, colored with two
 	// colors: the source under the glyph's ink and the source around it.
+	// Default for CLI convert quality; heavy for real-time loops.
 	ModeShape
 	// ModeBlock packs two pixels per cell with the upper half block "▀":
 	// the glyph color is the top pixel and the background the bottom one.
+	// Good live alternative when color fidelity matters more than glyphs.
 	ModeBlock
 	// ModeBraille packs a 2x4 grid of dots per cell with Unicode braille,
 	// the finest detail, colored by the average of the cell.

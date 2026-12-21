@@ -84,3 +84,17 @@ func TestFit(t *testing.T) {
 		t.Errorf("got %dx%d glyph %q", f.W, f.H, f.At(20, 5).Ch)
 	}
 }
+
+func TestFitSkipsScaleWhenAlreadySized(t *testing.T) {
+	// ModeBlock is 1x2 px/cell. A 20x20 RGBA at 20 cols → GridSize 20x10,
+	// target pixels 20x20 — already matched, so Fit converts without scaling.
+	opts := Options{Mode: ModeBlock, Color: true}
+	img := solid(20, 20, color.White)
+	f, err := Fit(img, 20, 0, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.W != 20 || f.H != 10 {
+		t.Fatalf("size %dx%d", f.W, f.H)
+	}
+}

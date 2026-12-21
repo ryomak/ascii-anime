@@ -34,9 +34,11 @@ err := display.ShowGrid(rows, colors)
 すでに `*frame.Frame` がある場合（`ConvertImage` の結果など）は、文字と前景色・背景色をそのまま渡せます。
 
 ```go
-f, err := asciianime.ConvertImage(img, 96)
+f, err := asciianime.ConvertImage(img, 96, asciianime.WithMode(convert.ModeASCII))
 err = display.Show(f)
 ```
+
+毎フレーム変換するときは `ModeASCII` または `ModeBlock` を使います（既定の `ModeShape` は形照合で重いです）。
 
 ページに `canvas` が無ければ、`display` がグリッドの大きさの canvas を作ります。すでにある canvas には、その大きさに合わせて描きます。
 
