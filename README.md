@@ -166,4 +166,4 @@ go test -run x -bench . ./scene     # シーン描画のベンチマーク
 
 ## ライセンス
 
-[MIT License](LICENSE) です。Copyright (c) 2026 kurisu ryoma。
+[MIT License](LICENSE) です。Copyright (c) 2026 ryomak。
