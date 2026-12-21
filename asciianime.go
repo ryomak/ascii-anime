@@ -18,9 +18,6 @@ import (
 	"image"
 	"math"
 	"os"
-	"path/filepath"
-	"slices"
-	"strings"
 	"time"
 
 	"github.com/ryomak/ascii-anime/anim"
@@ -90,22 +87,22 @@ func RenderScene(ctx context.Context, s Scene, output string, opts ...Option) er
 	return anim.Export(ctx, output, anim.FromScene(s, so), anim.ExportOptions{FPS: so.FPS, Scale: c.scale, Progress: c.reportTo(so.FrameCount())})
 }
 
-var stillExts = []string{".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"}
-
 // IsStill reports whether path looks like a single image rather than a video.
 func IsStill(path string) bool {
-	return slices.Contains(stillExts, strings.ToLower(filepath.Ext(path)))
+	return convert.IsStill(path)
 }
 
 // Convert turns a video or image into ASCII art. With an output path it
 // writes a file (video audio is copied by default); with output == "" it
-// plays the video in the terminal, or prints an image once.
+// plays the video in the terminal, or prints an image once. Still images
+// are read without ffmpeg. Video files, and any video output, need ffmpeg
+// (and ffprobe) on PATH.
 func Convert(ctx context.Context, input, output string, opts ...Option) error {
 	c := newConfig(opts)
 	if err := checkDistinct(input, output); err != nil {
 		return err
 	}
-	info, err := ffmpeg.Probe(ctx, input)
+	info, err := probeInput(ctx, input)
 	if err != nil {
 		return err
 	}
@@ -127,6 +124,17 @@ func Convert(ctx context.Context, input, output string, opts ...Option) error {
 	default:
 		return anim.Play(ctx, c.out, src, vo.FPS)
 	}
+}
+
+func probeInput(ctx context.Context, input string) (ffmpeg.Info, error) {
+	if IsStill(input) {
+		w, h, err := convert.StillSize(input)
+		if err != nil {
+			return ffmpeg.Info{}, err
+		}
+		return ffmpeg.Info{Width: w, Height: h}, nil
+	}
+	return ffmpeg.Probe(ctx, input)
 }
 
 // checkDistinct stops Convert from truncating its own input, which ffmpeg

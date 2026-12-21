@@ -1,4 +1,5 @@
 // Package convert turns images and videos into ASCII frames.
+// Still images are decoded in-process. Video files need ffmpeg on PATH.
 package convert
 
 import (
@@ -155,8 +156,9 @@ type VideoOptions struct {
 	FPS float64
 }
 
-// Video decodes path with ffmpeg and yields one ASCII frame per video frame.
-// Images (png, jpg, ...) work too and yield a single frame.
+// Video yields one ASCII frame per video frame. Still images (png, jpg, ...)
+// are decoded in-process and yield a single frame. Other files are decoded
+// with ffmpeg, which must be on PATH.
 func Video(ctx context.Context, path string, opts VideoOptions) iter.Seq2[*frame.Frame, error] {
 	return func(yield func(*frame.Frame, error) bool) {
 		if opts.Cols <= 0 || opts.Rows <= 0 {
@@ -164,6 +166,17 @@ func Video(ctx context.Context, path string, opts VideoOptions) iter.Seq2[*frame
 			return
 		}
 		px, py := opts.Mode.PixelsPerCell()
+		if IsStill(path) {
+			img, err := openStill(path)
+			if err != nil {
+				yield(nil, err)
+				return
+			}
+			dst := image.NewRGBA(image.Rect(0, 0, opts.Cols*px, opts.Rows*py))
+			draw.ApproxBiLinear.Scale(dst, dst.Bounds(), img, img.Bounds(), draw.Src, nil)
+			yield(Image(dst, opts.Options), nil)
+			return
+		}
 		decoded := ffmpeg.Decode(ctx, path, ffmpeg.DecodeOptions{Width: opts.Cols * px, Height: opts.Rows * py, FPS: opts.FPS})
 		toFrame := func(img *image.RGBA) *frame.Frame { return Image(img, opts.Options) }
 		for f, err := range seq.Map(decoded, toFrame) {

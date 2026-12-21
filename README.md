@@ -14,7 +14,7 @@
 ## 必要なもの
 
 - Go 1.27 以上
-- 動画の書き出しと変換には `ffmpeg` / `ffprobe`（macOS なら `brew install ffmpeg`）。ターミナル再生とテキスト出力だけなら不要です
+- 動画ファイルの変換と、mp4 / gif / webm / mov への書き出しには `ffmpeg` / `ffprobe`（macOS なら `brew install ffmpeg`）。シーンのターミナル再生、テキスト出力、静止画の変換だけなら不要です。ffmpeg が無い環境で動画を扱うと、その旨のエラーを返します
 - 24bit カラー対応のターミナル（iTerm2、WezTerm、Ghostty、Kitty、最近の Terminal.app など）
 
 ## インストール
@@ -147,18 +147,18 @@ asciianime.RenderScene(ctx, spinner, "spinner.gif", asciianime.WithDuration(3*ti
 | `anim` | フレーム列（`iter.Seq2[*frame.Frame, error]`）を端末やファイルに流す |
 | `render` | ANSI 出力（差分描画）、プレーンテキスト、画像へのラスタライズ |
 | `convert` | 画像・動画からアスキーへの変換 |
-| `ffmpeg` | ffmpeg / ffprobe のラッパー |
+| `ffmpeg` | 任意。ffmpeg / ffprobe のラッパー。動画の変換と書き出しだけが使う |
 | `glyph` | 文字の被覆マスク。動画のラスタライズと shape 変換が同じ見た目を使う |
 | `seq` | `iter.Seq2[T, error]` 用の generic なヘルパー（`Map`、`Take`、`Collect`） |
 
 ## 開発
 
 ```sh
-go test ./...                       # ffmpeg がなければ動画のテストはスキップされる
+go test ./...                       # ffmpeg がなければ動画のテストはスキップされる。静止画・テキスト・再生のテストは走る
 go test -run x -bench . ./scene     # シーン描画のベンチマーク
 ```
 
-`main` への push と、`main` 向けのプルリクエストでは GitHub Actions が `go build ./...` と `go test ./...` を実行します。
+`main` への push と、`main` 向けのプルリクエストでは GitHub Actions が `go build ./...` と `go test ./...` を実行します。CI は ffmpeg を入れません。動画テストはランナーに ffmpeg があるときだけ走り、無いときはスキップされます。
 
 脆弱性は公開 Issue ではなく [SECURITY.md](SECURITY.md) の手順で報告してください。
 

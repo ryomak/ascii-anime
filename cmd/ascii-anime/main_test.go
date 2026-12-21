@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"image"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -43,6 +45,7 @@ func TestRejectsBadInput(t *testing.T) {
 }
 
 func TestRenderTextWithFlagsAfterArg(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
 	out := filepath.Join(t.TempDir(), "warp.txt")
 	var stderr bytes.Buffer
 	err := run(t.Context(), []string{"render", "warp", "-o", out, "-w", "10", "-h", "3", "-fps", "5", "-d", "1s"}, &stderr, &stderr)
@@ -55,5 +58,44 @@ func TestRenderTextWithFlagsAfterArg(t *testing.T) {
 	}
 	if n := strings.Count(string(data), "\f"); n != 4 {
 		t.Errorf("got %d frame breaks, want 4 (5 frames)", n)
+	}
+}
+
+func TestConvertStillWithoutFFmpeg(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	dir := t.TempDir()
+	src := filepath.Join(dir, "white.png")
+	img := image.NewRGBA(image.Rect(0, 0, 40, 20))
+	for i := range img.Pix {
+		img.Pix[i] = 255
+	}
+	file, err := os.Create(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := png.Encode(file, img); err != nil {
+		t.Fatal(err)
+	}
+	file.Close()
+
+	var stdout, stderr bytes.Buffer
+	if err := run(t.Context(), []string{"convert", src, "-cols", "20", "-mono"}, &stdout, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stdout.String(), "@@@@") {
+		t.Fatalf("still convert output looks wrong: %q", stdout.String())
+	}
+}
+
+func TestConvertVideoWithoutFFmpeg(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	src := filepath.Join(t.TempDir(), "clip.mp4")
+	if err := os.WriteFile(src, []byte("not really a video"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	err := run(t.Context(), []string{"convert", src}, &stdout, &stderr)
+	if err == nil || !strings.Contains(err.Error(), "ffmpeg is not installed") {
+		t.Fatalf("err = %v, want a missing-ffmpeg error", err)
 	}
 }
