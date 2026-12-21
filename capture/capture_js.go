@@ -29,10 +29,8 @@ func Canvas(v js.Value) (*image.RGBA, error) {
 	if n != w*h*4 {
 		return nil, fmt.Errorf("canvas pixels: got %d bytes, want %d", n, w*h*4)
 	}
-	buf := make([]byte, n)
-	js.CopyBytesToGo(buf, data)
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
-	copy(img.Pix, buf)
+	js.CopyBytesToGo(img.Pix, data)
 	return img, nil
 }
 
